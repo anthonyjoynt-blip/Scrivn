@@ -30,6 +30,7 @@ import { drawSample, drawSampleScope } from "@/lib/handSketchSample";
 import { answerQuestion, emptyTrace, foundToTrace, openQuestions, readToTrace, traceToRead, type HandSketchAnswer, type TraceState } from "@/lib/handSketchTrace";
 import { type MoistureMap, emptyMoistureMap } from "@/lib/moisture";
 import { canvasJpeg, decodeImage, drawScaled } from "@/lib/photoImage";
+import { looksPrinted } from "@/lib/handSketchPrinted";
 import { quantityRows } from "@/lib/scanEditor";
 import { SCOPE_UPLOAD_MAX_BYTES, type ScopePageRead } from "@/lib/scopeUpload";
 import { type Sketch, emptySketch } from "@/lib/sketch";
@@ -298,7 +299,7 @@ export function DropASketch({
         const res = await netFetch("/api/hand-sketch/read", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ image: photo.url.split(",")[1] ?? "", width: photo.width, height: photo.height }),
+          body: JSON.stringify({ image: photo.url.split(",")[1] ?? "", width: photo.width, height: photo.height, printed: page?.printed === true }),
           timeoutMs: 90_000,
         });
         const body = (await res.json().catch(() => ({}))) as { read?: HandSketchRead; error?: string };
@@ -422,6 +423,12 @@ export function DropASketch({
         const photo = { url: small.toDataURL("image/jpeg", 0.85), width: small.width, height: small.height };
         madeBlobs[id] = await pageJpeg(big);
         const page = newPage(id, name, "photo", photo);
+        // An exported or screenshotted plan is told apart from a photo of paper by its own pixels, on any device, and
+        // read as a printed plan (lib/handSketchPrinted.ts). Not the page's own samples, which it draws flat itself.
+        if (!start) {
+          const px = small.getContext("2d")?.getImageData(0, 0, small.width, small.height).data;
+          if (px && looksPrinted(px)) page.printed = true;
+        }
         let found: Found | null = null;
         try {
           found = await findRooms(big, photo);

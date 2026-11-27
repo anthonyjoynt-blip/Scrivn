@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { estimateUsd } from "@/lib/aiPricing";
 import { createStructuredMessage, ScopingApiError } from "@/lib/anthropic";
 import { retryWords } from "@/lib/guardRules";
-import { readProblem } from "@/lib/handSketch";
+import { readProblem, type HandSketchRead } from "@/lib/handSketch";
 import { HAND_SKETCH_SCHEMA, HAND_SKETCH_SYSTEM, handSketchUserMessage, readFromWire, type HandSketchWire } from "@/lib/handSketchPrompt";
 import {
   devFixtureName,
@@ -56,13 +56,15 @@ export async function POST(request: Request) {
   }
   const checked = readHandSketchRequest(body);
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
-  const { image, width, height } = checked.req;
+  const { image, width, height, printed } = checked.req;
+  // A picture the page found computer-made is traced as a printed plan, whatever the reader takes it for (2026-11-27).
+  const asPrinted = (read: HandSketchRead): HandSketchRead => (printed ? { ...read, kind: "blueprint" } : read);
 
   // Development reading a recorded answer back: no call, nothing counted.
   const fixture = devFixtureName();
   if (fixture) {
     try {
-      return NextResponse.json({ read: await loadDevFixture(fixture) });
+      return NextResponse.json({ read: asPrinted(await loadDevFixture(fixture)) });
     } catch (err) {
       console.error(ROUTE, err);
       return NextResponse.json({ error: `HAND_SKETCH_READ_FIXTURE=${fixture}: no recorded read at test/handSketch/fixtures/${fixture}.model.json.` }, { status: 500 });
@@ -120,7 +122,7 @@ export async function POST(request: Request) {
       }),
     );
     if (problem) return NextResponse.json({ error: `The photo could not be read as rooms (${problem}). You can still trace it yourself.` }, { status: 502 });
-    return NextResponse.json({ read });
+    return NextResponse.json({ read: asPrinted(read) });
   } catch (err) {
     const message = err instanceof ScopingApiError ? err.message : "Reading the sketch failed unexpectedly.";
     console.error(ROUTE, err);

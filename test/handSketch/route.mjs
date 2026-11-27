@@ -143,6 +143,14 @@ await test("200 from the dev fixture: its recorded read, with reads off, nothing
   nothingSpent(w, "fixture");
 });
 
+await test("a picture the page found computer-made comes back as a printed plan, whatever the read says (11-27)", async () => {
+  world({ env: { HAND_SKETCH_READ_FIXTURE: "spare" } });
+  const res = await post({ ...good, printed: true });
+  equal(res.status, 200, "status");
+  equal((await res.json()).read.kind, "blueprint", "traced as a printed plan");
+  equal((await (await post(good)).json()).read.kind, spare.read.kind, "and without the flag, as read");
+});
+
 await test("the dev fixture: a name that is not plain, or production, is ignored; a missing one is a 500", async () => {
   let w = world({ env: { HAND_SKETCH_READ_FIXTURE: "../spare" } });
   equal((await post(good)).status, 403, "a path is not a name: on to the flag");

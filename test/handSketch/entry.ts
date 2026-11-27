@@ -20,3 +20,5 @@ export {
 export { findBoxes } from "@/lib/handSketchBoxes";
 export { readFromWire, wallLengthText } from "@/lib/handSketchPrompt";
 export { doorOrientation, wallById } from "@/lib/sketch";
+export { flatColourShare, looksPrinted, PRINTED_FLAT_SHARE } from "@/lib/handSketchPrinted";
+export { overlapSquareFeet } from "@/lib/handSketch";

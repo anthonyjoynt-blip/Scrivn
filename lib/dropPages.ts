@@ -74,6 +74,8 @@ export interface DropPage {
    * (2026-11-27: a wrong photo began a paid read at once, and the only way out was to back out and start over).
    */
   held?: boolean;
+  /** The picture is computer-made (an exported or screenshotted plan): read and traced as a printed plan. */
+  printed?: boolean;
 }
 
 export function newPage(id: string, file: string, kind: DropPage["kind"], photo: PagePhoto | null): DropPage {

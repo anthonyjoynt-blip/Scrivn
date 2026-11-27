@@ -426,6 +426,32 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   check(bd.rooms.flatMap((r) => (r.symbols ?? []).filter((x) => x.type === "door")).length === 2, "a hand sketch's doorway read from both rooms is drawn once");
 }
 
+/* ── Printed or not, told by the picture itself (2026-11-27) ─────────────────────────────────────── */
+
+{
+  const { flatColourShare, looksPrinted, overlapSquareFeet } = mod;
+  // A plan made on a computer: a white page, a few dark walls. A photo of paper: every pixel a little different.
+  const W = 200, H = 200;
+  const plan = new Uint8ClampedArray(W * H * 4).fill(255);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x % 50 < 4 || y % 50 < 4) { const k = (y * W + x) * 4; plan[k] = plan[k + 1] = plan[k + 2] = 60; }
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const photo = new Uint8ClampedArray(W * H * 4);
+  for (let k = 0; k < photo.length; k += 4) { const v = 180 + Math.floor(rnd() * 60); photo[k] = v; photo[k + 1] = v - 5 + Math.floor(rnd() * 10); photo[k + 2] = v - 15 + Math.floor(rnd() * 10); photo[k + 3] = 255; }
+  check(looksPrinted(plan), `a flat, computer-made plan is printed (${(flatColourShare(plan) * 100).toFixed(0)}% in three colours)`);
+  check(!looksPrinted(photo), `a grainy photo of paper is not (${(flatColourShare(photo) * 100).toFixed(0)}%)`);
+  // The owner's own drop of his Encircle plan (11-27) was read as a hand sketch: bent walls, windows, questions. The same
+  // read, as the page now sends it (printed), is traced: nothing asked, no windows, no rooms over each other.
+  const asHand = fixture("encircle-as-hand.model.json").read;
+  check(buildFromRead(asHand).questions.length > 10, "read as a hand sketch, the Encircle plan is a mess of questions");
+  const fixed = buildFromRead({ ...asHand, kind: "blueprint" });
+  check(fixed.questions.length === 0 && fixed.rooms.every((r) => !(r.symbols ?? []).some((x) => x.type === "window")), "told it is printed, it is traced: nothing asked, no windows");
+  check(overlapSquareFeet(fixed.rooms) < 1 && !fixed.notes.some((n) => /on top of each other/.test(n)), "and its rooms sit side by side, with no warning");
+  // Rooms laid over each other on a printed plan are said to be wrong, not drawn as right.
+  const sq = (x, y, s) => ({ vertices: [{ x, y }, { x: x + s, y }, { x: x + s, y: y + s }, { x, y: y + s }] });
+  check(Math.abs(overlapSquareFeet([sq(0, 0, 120), sq(60, 60, 120)]) - 25) < 1, "two 10' rooms overlapping by 5' x 5' share 25 sq ft");
+}
+
 /* ── Against the tape ───────────────────────────────────────────────────────────────────────── */
 
 const tape = fixture("tape.json");

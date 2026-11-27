@@ -195,6 +195,35 @@ const PRINTED_HELD = 1;
  * shared corner on the plan's one wall line, and a plan's short returns (a bay's 9") must not fold into one point.
  */
 const PRINTED_SAME_CORNER = 0.015;
+/** Square feet of rooms laid over each other past which a printed plan's trace is said to be wrong. */
+const PRINTED_OVERLAP_SQ_FT = 10;
+
+/** Square feet inside two or more of [rooms] at once, sampled every 3". */
+export function overlapSquareFeet(rooms: { vertices: { x: number; y: number }[] }[]): number {
+  const polys = rooms.map((r) => r.vertices).filter((v) => v.length >= 3);
+  if (polys.length < 2) return 0;
+  const xs = polys.flat().map((p) => p.x);
+  const ys = polys.flat().map((p) => p.y);
+  const inside = (x: number, y: number, poly: { x: number; y: number }[]) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i] as { x: number; y: number };
+      const q = poly[j] as { x: number; y: number };
+      if (a.y > y !== q.y > y && x < ((q.x - a.x) * (y - a.y)) / (q.y - a.y) + a.x) c = !c;
+    }
+    return c;
+  };
+  const STEP = 3;
+  let n = 0;
+  for (let x = Math.min(...xs) + STEP / 2; x < Math.max(...xs); x += STEP)
+    for (let y = Math.min(...ys) + STEP / 2; y < Math.max(...ys); y += STEP) {
+      let k = 0;
+      for (const poly of polys) if (inside(x, y, poly) && ++k > 1) break;
+      if (k > 1) n++;
+    }
+  return (n * STEP * STEP) / 144;
+}
+
 /** A door this close (inches) to one already drawn from the room on the other side is the same doorway. */
 const PRINTED_SAME_DOOR = 30;
 
@@ -763,6 +792,10 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
     if (w.source === "written-differs" && !printed) questions.push({ kind: "wallDiffers", room: w.room, wall: w.wall, written: w.written as number, closes: w.inches });
     // A printed plan is drawn to scale: a wall it gives no number takes its drawn length, unasked.
     if (w.source === "drawing" && read.kind !== "blueprint") questions.push({ kind: "tapeWall", room: w.room, wall: w.wall, inches: w.inches });
+  }
+  // A printed plan's rooms sit side by side. Rooms laid over each other mean the read went wrong: said, not drawn as if right.
+  if (printed && overlapSquareFeet(rooms) > PRINTED_OVERLAP_SQ_FT) {
+    notes.unshift("Some rooms came out on top of each other, so this trace is not right. Check it against the plan, read it again, or trace it yourself.");
   }
   if (windowsLeftOut) notes.push(`${windowsLeftOut === 1 ? "A window on the plan was" : `${windowsLeftOut} windows on the plan were`} left out: a plan gives a window's width, not its sill or height. Add them on site.`);
   return { rooms, walls: solved.walls, placed, questions, scale: solved.scale, notes };

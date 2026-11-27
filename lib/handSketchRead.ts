@@ -37,6 +37,8 @@ export interface HandSketchReadRequest {
   image: string;
   width: number;
   height: number;
+  /** The page found the picture computer-made (lib/handSketchPrinted.ts): a printed plan, whatever the reader says. */
+  printed: boolean;
 }
 
 const side = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= HAND_SKETCH_MAX_PX ? v : null);
@@ -49,7 +51,7 @@ export function readHandSketchRequest(body: unknown): { ok: true; req: HandSketc
   const width = side(b?.width);
   const height = side(b?.height);
   if (width === null || height === null) return { ok: false, error: `Send the photo's width and height in pixels, each from 1 to ${HAND_SKETCH_MAX_PX}.` };
-  return { ok: true, req: { image, width, height } };
+  return { ok: true, req: { image, width, height, printed: b?.printed === true } };
 }
 
 /**
