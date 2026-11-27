@@ -92,7 +92,7 @@ const PUBLIC_PAGES = new Set(["/", "/how-it-works", "/scan", "/drying-calculator
  * account. It does its own validation, size-capping, bot filtering and per-IP throttling; see
  * app/api/contact/route.ts.
  */
-const PUBLIC_ROUTES = new Set(["/auth/confirm", "/api/logout", "/api/webhooks/stripe", "/api/contact", "/scan-download", "/api/signup"]);
+const PUBLIC_ROUTES = new Set(["/auth/confirm", "/api/logout", "/api/webhooks/stripe", "/api/contact", "/scan-download", "/api/signup", "/api/version"]);
 /*
   `/api/signup` is the sign-up form's endpoint (lib/signup.ts): it exists for people without an account. It
   checks the gate (NEXT_PUBLIC_SIGNUPS_OPEN) and the per-address and per-day limits itself.

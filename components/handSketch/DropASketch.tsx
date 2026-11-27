@@ -300,7 +300,8 @@ export function DropASketch({
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ image: photo.url.split(",")[1] ?? "", width: photo.width, height: photo.height, printed: page?.printed === true }),
-          timeoutMs: 90_000,
+          // A big plan's read runs past a minute; the server allows five (app/api/hand-sketch/read).
+          timeoutMs: 280_000,
         });
         const body = (await res.json().catch(() => ({}))) as { read?: HandSketchRead; error?: string };
         if (!res.ok || !body.read) {

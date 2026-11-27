@@ -61,10 +61,17 @@ export function isNetworkFailure(err: unknown): boolean {
  * The limit matters as much as the reporting: on one bar a request can sit for minutes, holding up
  * every save queued behind it. Give up, call it offline, and let the probe find the signal again.
  */
+/** Requests through `netFetch` not yet answered: a paid read, a generation, a save. A new version waits for them. */
+let inFlight = 0;
+export function requestsInFlight(): number {
+  return inFlight;
+}
+
 export async function netFetch(input: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
   const { timeoutMs = 45_000, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), timeoutMs);
+  inFlight++;
   try {
     const response = await fetch(input, { ...rest, signal: controller.signal });
     set("online");
@@ -74,6 +81,7 @@ export async function netFetch(input: string, init: RequestInit & { timeoutMs?: 
     throw err;
   } finally {
     clearTimeout(timer);
+    inFlight--;
   }
 }
 

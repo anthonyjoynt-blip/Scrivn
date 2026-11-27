@@ -35,10 +35,14 @@ import { checkUsageAllowed } from "@/lib/usage";
  * a sketch, not a claim of its own. The photo is not stored anywhere, and not logged.
  */
 
-export const maxDuration = 60;
+/**
+ * A bigger plan takes longer than 60 s to read (2026-11-27: the owner's 10-room plan was cut off at 60 s, the read paid
+ * for and lost). Five minutes, the platform's ordinary ceiling; the page waits a little less (DropASketch's read).
+ */
+export const maxDuration = 300;
 
-/** The recorded reads used 2,200-2,600 tokens out at the default effort; room for a busy page. */
-const HAND_SKETCH_MAX_TOKENS = 12000;
+/** The recorded reads used 2,200-4,700 tokens out at the default effort (a 6-room printed plan the most); room for a busy page. */
+const HAND_SKETCH_MAX_TOKENS = 16000;
 /** Reads one account (its organization, or the person alone) may have in a day. */
 const READS_PER_ACCOUNT_PER_DAY = 20;
 /** Reads everyone together may have in a day: about $15 at the recorded cost. */

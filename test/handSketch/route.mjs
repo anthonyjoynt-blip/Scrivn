@@ -113,7 +113,7 @@ const say = console.log;
 console.log = () => {};
 console.error = () => {};
 
-await test("maxDuration is 60", async () => equal(m.maxDuration, 60, "maxDuration"));
+await test("maxDuration is 300: a big plan reads past a minute (11-27)", async () => equal(m.maxDuration, 300, "maxDuration"));
 
 await test("400: not JSON, not a JPEG, too big, a size that is not a whole number from 1 to 1600", async () => {
   const w = world({ env: on, limitsAllowed: false });
@@ -203,7 +203,7 @@ await test("a person with no organization is counted as themself", async () => {
   equal(w.hits[0].key, `account:${USER}`, "the person's own key");
 });
 
-await test("200 from the call: the recorded answer, read back; one call with the photo, size and 12000 tokens; nothing logged of the photo", async () => {
+await test("200 from the call: the recorded answer, read back; one call with the photo, size and 16000 tokens; nothing logged of the photo", async () => {
   const w = world({ env: on, limitsAllowed: true, callAllowed: true });
   const logged = [];
   const log = console.log;
@@ -219,7 +219,7 @@ await test("200 from the call: the recorded answer, read back; one call with the
   equal(body.read, spare.read, "the same read live.mjs saved");
   equal(w.calls.length, 1, "one call");
   const c = w.calls[0];
-  equal([c.system === m.HAND_SKETCH_SYSTEM, c.schema === m.HAND_SKETCH_SCHEMA, c.maxTokens, c.images], [true, true, 12000, [{ mediaType: "image/jpeg", data: IMAGE }]], "the call");
+  equal([c.system === m.HAND_SKETCH_SYSTEM, c.schema === m.HAND_SKETCH_SCHEMA, c.maxTokens, c.images], [true, true, 16000, [{ mediaType: "image/jpeg", data: IMAGE }]], "the call");
   if (!c.userMessage.includes("1050 x 1400")) throw new Error(`the size in the message: ${c.userMessage}`);
   if (logged.some((l) => l.includes(IMAGE.slice(0, 40)))) throw new Error("the photo was logged");
 });

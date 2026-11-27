@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { VersionWatch } from "@/components/VersionWatch";
 
 /**
  * The root layout is deliberately bare — <html>, <body>, fonts, nothing else.
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         {/* Registers /sw.js after load — see components/ServiceWorker.tsx for why Chrome needs it. */}
         <ServiceWorker />
+        <VersionWatch />
       </body>
     </html>
   );
