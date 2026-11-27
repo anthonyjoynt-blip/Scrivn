@@ -341,6 +341,14 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   check(e.rooms.every((r) => !(r.symbols ?? []).some((s) => s.type === "window")) && e.notes.some((n) => /windows? on the plan/.test(n)), `windows left out, with a note (${e.notes.join(" | ")})`);
   // Unnamed spaces take the reader's guess, not a question.
   check(e.rooms.every((r) => r.name && r.name.trim().length > 0), "every room has a name");
+  // A second, fresh read of the same Encircle plan at the size the page now sends it (11-27, $0.10): it reads the
+  // plan a little differently (no stairs room; the bottom closet a closet), and is traced the same way.
+  const fresh = fixture("encircle-fresh.model.json").read;
+  const ef = buildFromRead(fresh);
+  check(ef.questions.length === 0, `a fresh read of the Encircle plan asks nothing (got ${JSON.stringify(kinds(ef))})`);
+  check(overlapSqFt(ef) < 1, `and its rooms share their walls (${overlapSqFt(ef).toFixed(1)} sq ft shared)`);
+  const ftops = ["Office", "Rec Room"].map((n) => Math.min(...ef.rooms[byName(ef, fresh, n)].vertices.map((v) => v.y)));
+  check(Math.abs(ftops[0] - ftops[1]) < 0.5, "and the Office and Rec Room tops are one wall line");
   const ds = buildFromRead(fixture("docusketch.model.json").read);
   check(ds.questions.length === 0, `the DocuSketch plan asks nothing (got ${JSON.stringify(kinds(ds))})`);
   check(ds.rooms.length === 9, `and has all nine rooms (got ${ds.rooms.length})`);
