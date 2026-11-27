@@ -1,0 +1,50 @@
+{
+ "model": "hand-written stand-in, 2026-11-27: the owner's bedroom sketch with bare 12 and 18, after readFromWire",
+ "read": {
+  "version": 1,
+  "kind": "hand",
+  "rotate": 270,
+  "ignored": [],
+  "rooms": [
+   {
+    "name": "Bedroom",
+    "guess": "bedroom",
+    "ceiling": "8'",
+    "corners": [
+     {
+      "x": 592,
+      "y": 268
+     },
+     {
+      "x": 1018,
+      "y": 266
+     },
+     {
+      "x": 1020,
+      "y": 894
+     },
+     {
+      "x": 634,
+      "y": 898
+     }
+    ],
+    "walls": [
+     {
+      "length": "12'"
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "18'"
+     }
+    ],
+    "openings": [],
+    "items": []
+   }
+  ]
+ }
+}

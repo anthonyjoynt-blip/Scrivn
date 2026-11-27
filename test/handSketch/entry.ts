@@ -18,3 +18,4 @@ export {
   joinRoom,
 } from "@/lib/handSketchTrace";
 export { findBoxes } from "@/lib/handSketchBoxes";
+export { readFromWire, wallLengthText } from "@/lib/handSketchPrompt";

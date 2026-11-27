@@ -116,7 +116,13 @@ export function Tracer({
       const nextRoom = trace.locked ? t.rooms.findIndex((r, i) => i > room && r.closed && nextWall(t, i, 0) !== null) : -1;
       const first = nextRoom >= 0 ? nextWall(t, nextRoom, 0) : null;
       if (trace.locked && (nextRoom < 0 || first === null)) {
-        // The last of a reading's numbers checked: on to the plan.
+        // The last of a reading's numbers checked: on to the plan, but never a plan with no size. With not one
+        // number standing, back to the first wall to type one (the same rule as Done).
+        if (traceProblem(t) === "noLength") {
+          setToast("Type at least one wall's number, so the sketch has a size.");
+          setPhase({ kind: "walls", room: Math.max(0, t.rooms.findIndex((r) => r.closed)), wall: 0 });
+          return;
+        }
         onDone(t);
         return;
       }

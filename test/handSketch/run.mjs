@@ -265,6 +265,32 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   check(joinRoom(foundToTrace([{ corners: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }] }], { width: 20, height: 20 }), 0) === null, "a shape with no room beside it is not joined");
 }
 
+/* ── Bare numbers on a sketch are feet (2026-11-27) ──────────────────────────────────────────── */
+
+{
+  const { readFromWire, wallLengthText } = mod;
+  for (const [given, shown] of [["12", "12'"], ["18", "18'"], ["8.5", "8.5'"], ["144", '144"'], ["6'2", "6'2"], ["14'3\"", "14'3\""], ["", null], ["  ", null]]) {
+    check(wallLengthText(given) === shown, `a wall's "${given}" is shown as ${shown} (got ${wallLengthText(given)})`);
+  }
+  // A bedroom drawn sideways with only bare numbers on it: 12 across, 18 along, an 8 ceiling.
+  const wire = {
+    kind: "hand", rotate: 270, ignored: [],
+    rooms: [{
+      name: "Bedroom", guess: "bedroom", ceiling: "8",
+      corners: [{ x: 592, y: 268 }, { x: 1018, y: 266 }, { x: 1020, y: 894 }, { x: 634, y: 898 }],
+      walls: [{ length: "12" }, { length: "" }, { length: "" }, { length: "18" }],
+      openings: [], items: [],
+    }],
+  };
+  const read = readFromWire(wire);
+  check(read.rooms[0].walls[0].length === "12'" && read.rooms[0].walls[3].length === "18'" && read.rooms[0].ceiling === "8'", "the read carries the bare numbers as feet");
+  const b = buildFromRead(read);
+  const lens = b.walls.filter((w) => w.room === 0).map((w) => w.inches);
+  check(near(lens[0], 144, 0.05) && near(lens[3], 216, 0.05), `the bedroom is 12' by 18', not drawn at no scale (got ${lens.map((x) => feetInches(x)).join(" / ")})`);
+  check(near(lens[1], 216, 18) && near(lens[2], 144, 12), `its unwritten walls follow the drawing's scale (got ${feetInches(lens[1])}, ${feetInches(lens[2])})`);
+  check(near(b.rooms[0].ceilingHeightFeet, 8, 1e-6), "and the bare ceiling is 8 feet");
+}
+
 /* ── Against the tape ───────────────────────────────────────────────────────────────────────── */
 
 const tape = fixture("tape.json");

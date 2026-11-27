@@ -119,6 +119,20 @@ export interface HandSketchWire {
 
 const text = (s: string): string | null => (s.trim() === "" ? null : s.trim());
 
+/**
+ * A wall's or a ceiling's number as the program reads it. Estimators often write a bare number on a
+ * sketch (12, 18) meaning feet, and the reader copies it as written; with no mark it parsed as no size
+ * at all, so a sketch whose every number was bare came out at no scale (2026-11-27). A bare number
+ * under 100 is feet and is shown with its mark (12 -> 12'); 100 or more is inches (144 -> 144").
+ */
+export function wallLengthText(s: string): string | null {
+  const t = text(s);
+  if (t === null) return null;
+  const bare = t.match(/^(\d+(?:\.\d+)?)$/);
+  if (!bare) return t;
+  return Number(bare[1]) < 100 ? `${bare[1]}'` : `${bare[1]}"`;
+}
+
 /** The model's answer as a read: stand-ins back to nulls, out-of-range walls dropped. */
 export function readFromWire(wire: HandSketchWire): HandSketchRead {
   return {
@@ -135,8 +149,8 @@ export function readFromWire(wire: HandSketchWire): HandSketchRead {
         corners: r.corners,
         // A walls list that disagrees with the corners in length is padded or cut to match: a
         // missing number is only a missing number.
-        walls: Array.from({ length: n }, (_, i) => ({ length: text(r.walls[i]?.length ?? "") })),
-        ceiling: text(r.ceiling),
+        walls: Array.from({ length: n }, (_, i) => ({ length: wallLengthText(r.walls[i]?.length ?? "") })),
+        ceiling: wallLengthText(r.ceiling),
         openings: r.openings
           .filter((o) => onWall(o.wall))
           .map((o) => ({ kind: o.kind, wall: o.wall, at: o.at, size: text(o.size), orWall: onWall(o.orWall) && o.orWall !== o.wall ? o.orWall : null, sure: o.sure, ...(text(o.note) ? { note: o.note } : {}) })),
