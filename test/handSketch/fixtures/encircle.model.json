@@ -1,0 +1,861 @@
+{
+ "model": "claude-opus-5-5",
+ "at": "2026-11-27T13:07:00.384Z",
+ "image": {
+  "width": 487,
+  "height": 632
+ },
+ "usage": {
+  "inputTokens": 447,
+  "outputTokens": 4154,
+  "cacheCreationTokens": 2566,
+  "cacheReadTokens": 0
+ },
+ "usd": 0.097698,
+ "wire": {
+  "kind": "blueprint",
+  "rotate": 0,
+  "rooms": [
+   {
+    "name": "Office",
+    "guess": "office",
+    "corners": [
+     {
+      "x": 200,
+      "y": 50
+     },
+     {
+      "x": 433,
+      "y": 50
+     },
+     {
+      "x": 433,
+      "y": 222
+     },
+     {
+      "x": 358,
+      "y": 222
+     },
+     {
+      "x": 358,
+      "y": 270
+     },
+     {
+      "x": 200,
+      "y": 270
+     }
+    ],
+    "walls": [
+     {
+      "length": "15'7\""
+     },
+     {
+      "length": "11'1\""
+     },
+     {
+      "length": "6'1\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "9'7\""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "window",
+      "wall": 0,
+      "at": 0.54,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "window",
+      "wall": 1,
+      "at": 0.51,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "door",
+      "wall": 3,
+      "at": 0.52,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "opening",
+      "wall": 5,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": false,
+      "note": "no wall drawn between Office and Rec Room; open to Rec Room"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Rec Room",
+    "guess": "living",
+    "corners": [
+     {
+      "x": 50,
+      "y": 50
+     },
+     {
+      "x": 200,
+      "y": 50
+     },
+     {
+      "x": 200,
+      "y": 270
+     },
+     {
+      "x": 200,
+      "y": 392
+     },
+     {
+      "x": 220,
+      "y": 418
+     },
+     {
+      "x": 220,
+      "y": 525
+     },
+     {
+      "x": 165,
+      "y": 525
+     },
+     {
+      "x": 165,
+      "y": 455
+     },
+     {
+      "x": 50,
+      "y": 455
+     }
+    ],
+    "walls": [
+     {
+      "length": "9'7\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "8'4\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "7'0\""
+     },
+     {
+      "length": "3'9\""
+     },
+     {
+      "length": "4'5\""
+     },
+     {
+      "length": "3'6\""
+     },
+     {
+      "length": "26'8\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "opening",
+      "wall": 1,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": false,
+      "note": "no wall drawn between Rec Room and Office"
+     },
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.25,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.55,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "door",
+      "wall": 7,
+      "at": 0.78,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.94,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.65,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.26,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Furnace Room",
+    "guess": "utility",
+    "corners": [
+     {
+      "x": 200,
+      "y": 270
+     },
+     {
+      "x": 358,
+      "y": 270
+     },
+     {
+      "x": 358,
+      "y": 525
+     },
+     {
+      "x": 220,
+      "y": 525
+     },
+     {
+      "x": 220,
+      "y": 418
+     },
+     {
+      "x": 200,
+      "y": 392
+     }
+    ],
+    "walls": [
+     {
+      "length": "9'5\""
+     },
+     {
+      "length": "16'8\""
+     },
+     {
+      "length": "8'11\""
+     },
+     {
+      "length": "7'1\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "8'1\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.75,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 52,
+      "y": 455
+     },
+     {
+      "x": 105,
+      "y": 455
+     },
+     {
+      "x": 105,
+      "y": 525
+     },
+     {
+      "x": 52,
+      "y": 525
+     }
+    ],
+    "walls": [
+     {
+      "length": "3'4\""
+     },
+     {
+      "length": "4'3\""
+     },
+     {
+      "length": "3'4\""
+     },
+     {
+      "length": "4'3\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.43,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": ""
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 105,
+      "y": 455
+     },
+     {
+      "x": 165,
+      "y": 455
+     },
+     {
+      "x": 165,
+      "y": 525
+     },
+     {
+      "x": 105,
+      "y": 525
+     }
+    ],
+    "walls": [
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "4'9\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "",
+    "guess": "UNKNOWN",
+    "corners": [
+     {
+      "x": 52,
+      "y": 525
+     },
+     {
+      "x": 160,
+      "y": 525
+     },
+     {
+      "x": 160,
+      "y": 580
+     },
+     {
+      "x": 52,
+      "y": 580
+     }
+    ],
+    "walls": [
+     {
+      "length": "3'8\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "6'10\""
+     },
+     {
+      "length": "3'2\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [],
+    "items": []
+   }
+  ],
+  "ignored": [
+   "8'0\" written in stair area (stair length?)",
+   "Office/Rec Room split inferred from 9'7\" and 15'7\" on top wall"
+  ]
+ },
+ "read": {
+  "version": 1,
+  "kind": "blueprint",
+  "rotate": 0,
+  "ignored": [
+   "8'0\" written in stair area (stair length?)",
+   "Office/Rec Room split inferred from 9'7\" and 15'7\" on top wall"
+  ],
+  "rooms": [
+   {
+    "name": "Office",
+    "guess": "office",
+    "corners": [
+     {
+      "x": 200,
+      "y": 50
+     },
+     {
+      "x": 433,
+      "y": 50
+     },
+     {
+      "x": 433,
+      "y": 222
+     },
+     {
+      "x": 358,
+      "y": 222
+     },
+     {
+      "x": 358,
+      "y": 270
+     },
+     {
+      "x": 200,
+      "y": 270
+     }
+    ],
+    "walls": [
+     {
+      "length": "15'7\""
+     },
+     {
+      "length": "11'1\""
+     },
+     {
+      "length": "6'1\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "9'7\""
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "window",
+      "wall": 0,
+      "at": 0.54,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "window",
+      "wall": 1,
+      "at": 0.51,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "door",
+      "wall": 3,
+      "at": 0.52,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "opening",
+      "wall": 5,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": false,
+      "note": "no wall drawn between Office and Rec Room; open to Rec Room"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Rec Room",
+    "guess": "living",
+    "corners": [
+     {
+      "x": 50,
+      "y": 50
+     },
+     {
+      "x": 200,
+      "y": 50
+     },
+     {
+      "x": 200,
+      "y": 270
+     },
+     {
+      "x": 200,
+      "y": 392
+     },
+     {
+      "x": 220,
+      "y": 418
+     },
+     {
+      "x": 220,
+      "y": 525
+     },
+     {
+      "x": 165,
+      "y": 525
+     },
+     {
+      "x": 165,
+      "y": 455
+     },
+     {
+      "x": 50,
+      "y": 455
+     }
+    ],
+    "walls": [
+     {
+      "length": "9'7\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "8'4\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "7'0\""
+     },
+     {
+      "length": "3'9\""
+     },
+     {
+      "length": "4'5\""
+     },
+     {
+      "length": "3'6\""
+     },
+     {
+      "length": "26'8\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "opening",
+      "wall": 1,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": false,
+      "note": "no wall drawn between Rec Room and Office"
+     },
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.25,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.55,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "door",
+      "wall": 7,
+      "at": 0.78,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.94,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.65,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     },
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.26,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Furnace Room",
+    "guess": "utility",
+    "corners": [
+     {
+      "x": 200,
+      "y": 270
+     },
+     {
+      "x": 358,
+      "y": 270
+     },
+     {
+      "x": 358,
+      "y": 525
+     },
+     {
+      "x": 220,
+      "y": 525
+     },
+     {
+      "x": 220,
+      "y": 418
+     },
+     {
+      "x": 200,
+      "y": 392
+     }
+    ],
+    "walls": [
+     {
+      "length": "9'5\""
+     },
+     {
+      "length": "16'8\""
+     },
+     {
+      "length": "8'11\""
+     },
+     {
+      "length": "7'1\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "8'1\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.75,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": null,
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 52,
+      "y": 455
+     },
+     {
+      "x": 105,
+      "y": 455
+     },
+     {
+      "x": 105,
+      "y": 525
+     },
+     {
+      "x": 52,
+      "y": 525
+     }
+    ],
+    "walls": [
+     {
+      "length": "3'4\""
+     },
+     {
+      "length": "4'3\""
+     },
+     {
+      "length": "3'4\""
+     },
+     {
+      "length": "4'3\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.43,
+      "size": null,
+      "orWall": null,
+      "sure": true
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": null,
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 105,
+      "y": 455
+     },
+     {
+      "x": 165,
+      "y": 455
+     },
+     {
+      "x": 165,
+      "y": 525
+     },
+     {
+      "x": 105,
+      "y": 525
+     }
+    ],
+    "walls": [
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "4'9\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": null,
+    "guess": null,
+    "corners": [
+     {
+      "x": 52,
+      "y": 525
+     },
+     {
+      "x": 160,
+      "y": 525
+     },
+     {
+      "x": 160,
+      "y": 580
+     },
+     {
+      "x": 52,
+      "y": 580
+     }
+    ],
+    "walls": [
+     {
+      "length": "3'8\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "6'10\""
+     },
+     {
+      "length": "3'2\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [],
+    "items": []
+   }
+  ]
+ }
+}

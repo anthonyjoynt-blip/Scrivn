@@ -39,6 +39,11 @@ export interface TraceState {
    * at a time, naming each (or joining a shape that is not a room into the one beside it) and typing its numbers.
    */
   found?: boolean;
+  /**
+   * A model's reading of a printed plan (Encircle, DocuSketch, a blueprint) rather than a hand drawing: it is
+   * built as one (lib/handSketch.ts solveOutline), so its kind goes through the check and back to the build.
+   */
+  printed?: boolean;
 }
 
 export type TraceProblem = "crosses" | "tooFew" | null;
@@ -196,7 +201,7 @@ export function traceProblem(state: TraceState): "noRoom" | "noLength" | null {
 export function traceToRead(state: TraceState): HandSketchRead {
   return {
     version: 1,
-    kind: "hand",
+    kind: state.printed ? "blueprint" : "hand",
     rotate: state.rotate,
     ignored: [],
     rooms: state.rooms
@@ -219,6 +224,7 @@ export function readToTrace(read: HandSketchRead, photo: { width: number; height
     photo,
     rotate: read.rotate,
     locked: true,
+    ...(read.kind === "blueprint" ? { printed: true } : {}),
     rooms: read.rooms.map((r) => ({
       corners: r.corners.map((c) => ({ x: c.x, y: c.y })),
       closed: true,

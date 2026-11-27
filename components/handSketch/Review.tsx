@@ -276,14 +276,16 @@ function Question({ q, read, builtLength, onAnswer, onSeePhoto }: { q: HandSketc
     );
   }
   if (q.kind === "isOpening") {
+    // An open span read (no door, as between two areas of one open room on an Encircle plan) is asked as one.
+    const open = read.rooms[q.room]?.openings[q.opening]?.kind === "opening";
     return (
       <>
         <p className={styles.say}>
-          <strong>Is there a door here?</strong> {q.note || "A wall drawn over heavily."} {see}
+          <strong>{open ? "Is it open here?" : "Is there a door here?"}</strong> {q.note || "A wall drawn over heavily."} {see}
         </p>
         <div className={styles.row}>
           <button type="button" className="btn-secondary" onClick={() => onAnswer({ kind: "isOpening", yes: true })}>
-            Yes, a door
+            {open ? "Yes, open" : "Yes, a door"}
           </button>
           <button type="button" className="btn-secondary" onClick={() => onAnswer({ kind: "isOpening", yes: false })}>
             No, just a wall

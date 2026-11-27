@@ -69,6 +69,11 @@ export interface DropPage {
   scopeRead: ScopePageRead | null;
   sketchError: string | null;
   scopeError: string | null;
+  /**
+   * Added and not started: nothing is read (or opened to trace) until the person says these are the right pages
+   * (2026-11-27: a wrong photo began a paid read at once, and the only way out was to back out and start over).
+   */
+  held?: boolean;
 }
 
 export function newPage(id: string, file: string, kind: DropPage["kind"], photo: PagePhoto | null): DropPage {

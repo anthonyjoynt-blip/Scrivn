@@ -1,0 +1,1242 @@
+{
+ "model": "claude-opus-5-5",
+ "at": "2026-11-27T13:00:56.646Z",
+ "image": {
+  "width": 1406,
+  "height": 1600
+ },
+ "usage": {
+  "inputTokens": 2993,
+  "outputTokens": 4135,
+  "cacheCreationTokens": 0,
+  "cacheReadTokens": 2566
+ },
+ "usd": 0.0951852,
+ "wire": {
+  "kind": "blueprint",
+  "rotate": 0,
+  "rooms": [
+   {
+    "name": "Garage Entry",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 185,
+      "y": 195
+     },
+     {
+      "x": 262,
+      "y": 195
+     },
+     {
+      "x": 262,
+      "y": 150
+     },
+     {
+      "x": 545,
+      "y": 150
+     },
+     {
+      "x": 545,
+      "y": 395
+     },
+     {
+      "x": 185,
+      "y": 395
+     }
+    ],
+    "walls": [
+     {
+      "length": "1' 4\""
+     },
+     {
+      "length": "8\""
+     },
+     {
+      "length": "4' 10\""
+     },
+     {
+      "length": "4' 4\""
+     },
+     {
+      "length": "5' 7\""
+     },
+     {
+      "length": "3' 6\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.35,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "door swing to garage"
+     },
+     {
+      "kind": "door",
+      "wall": 4,
+      "at": 0.51,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "door to closet"
+     },
+     {
+      "kind": "opening",
+      "wall": 3,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": false,
+      "note": "thin line to den, open side"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Closet",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 185,
+      "y": 412
+     },
+     {
+      "x": 545,
+      "y": 412
+     },
+     {
+      "x": 545,
+      "y": 580
+     },
+     {
+      "x": 185,
+      "y": 580
+     }
+    ],
+    "walls": [
+     {
+      "length": ""
+     },
+     {
+      "length": "2' 9\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.49,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "door shared with garage entry"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Den",
+    "guess": "living",
+    "corners": [
+     {
+      "x": 555,
+      "y": 150
+     },
+     {
+      "x": 795,
+      "y": 150
+     },
+     {
+      "x": 795,
+      "y": 575
+     },
+     {
+      "x": 765,
+      "y": 575
+     },
+     {
+      "x": 765,
+      "y": 1300
+     },
+     {
+      "x": 728,
+      "y": 1300
+     },
+     {
+      "x": 728,
+      "y": 1340
+     },
+     {
+      "x": 690,
+      "y": 1340
+     },
+     {
+      "x": 690,
+      "y": 1460
+     },
+     {
+      "x": 275,
+      "y": 1460
+     },
+     {
+      "x": 275,
+      "y": 1375
+     },
+     {
+      "x": 235,
+      "y": 1375
+     },
+     {
+      "x": 235,
+      "y": 1335
+     },
+     {
+      "x": 185,
+      "y": 1335
+     },
+     {
+      "x": 185,
+      "y": 590
+     },
+     {
+      "x": 555,
+      "y": 590
+     }
+    ],
+    "walls": [
+     {
+      "length": "4' 1\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "8' 6\""
+     },
+     {
+      "length": "8\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "9\""
+     },
+     {
+      "length": "1' 6\""
+     },
+     {
+      "length": "7'"
+     },
+     {
+      "length": "1' 6\""
+     },
+     {
+      "length": "9\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "11\""
+     },
+     {
+      "length": "12' 10\""
+     },
+     {
+      "length": "6' 7\""
+     },
+     {
+      "length": "4' 6\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "bay window"
+     },
+     {
+      "kind": "opening",
+      "wall": 2,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": false,
+      "note": "open to stairs area"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Stairs",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 800,
+      "y": 178
+     },
+     {
+      "x": 1255,
+      "y": 178
+     },
+     {
+      "x": 1255,
+      "y": 575
+     },
+     {
+      "x": 905,
+      "y": 575
+     },
+     {
+      "x": 905,
+      "y": 375
+     },
+     {
+      "x": 800,
+      "y": 375
+     }
+    ],
+    "walls": [
+     {
+      "length": ""
+     },
+     {
+      "length": "3' 9\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "1' 9\""
+     },
+     {
+      "length": "3' 3\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Bathroom",
+    "guess": "bathroom",
+    "corners": [
+     {
+      "x": 780,
+      "y": 592
+     },
+     {
+      "x": 1065,
+      "y": 592
+     },
+     {
+      "x": 1065,
+      "y": 935
+     },
+     {
+      "x": 780,
+      "y": 935
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 10\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "2' 7\""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 1,
+      "at": 0.27,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "door to hallway"
+     }
+    ],
+    "items": [
+     {
+      "kind": "vanity",
+      "label": "Vanity2",
+      "wall": 3,
+      "from": 0.48,
+      "to": 1,
+      "depth": 105,
+      "size": ""
+     },
+     {
+      "kind": "toilet",
+      "label": "",
+      "wall": 3,
+      "from": 0.14,
+      "to": 0.35,
+      "depth": 120,
+      "size": ""
+     }
+    ]
+   },
+   {
+    "name": "Hallway",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 1080,
+      "y": 592
+     },
+     {
+      "x": 1255,
+      "y": 592
+     },
+     {
+      "x": 1255,
+      "y": 860
+     },
+     {
+      "x": 1080,
+      "y": 860
+     }
+    ],
+    "walls": [
+     {
+      "length": "3' 1\""
+     },
+     {
+      "length": "4' 9\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Stairs3",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 1080,
+      "y": 860
+     },
+     {
+      "x": 1255,
+      "y": 860
+     },
+     {
+      "x": 1255,
+      "y": 920
+     },
+     {
+      "x": 1080,
+      "y": 920
+     }
+    ],
+    "walls": [
+     {
+      "length": ""
+     },
+     {
+      "length": "1' 1\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Front Entry",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 925,
+      "y": 950
+     },
+     {
+      "x": 1080,
+      "y": 950
+     },
+     {
+      "x": 1080,
+      "y": 920
+     },
+     {
+      "x": 1255,
+      "y": 920
+     },
+     {
+      "x": 1255,
+      "y": 1290
+     },
+     {
+      "x": 925,
+      "y": 1290
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 9\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "6' 4\""
+     },
+     {
+      "length": "5' 10\""
+     },
+     {
+      "length": ""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 4,
+      "at": 0.56,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "entry door"
+     },
+     {
+      "kind": "window",
+      "wall": 3,
+      "at": 0.42,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "window in right wall"
+     },
+     {
+      "kind": "bifold",
+      "wall": 5,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "closet bifold"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Front Entry Closet",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 780,
+      "y": 955
+     },
+     {
+      "x": 925,
+      "y": 955
+     },
+     {
+      "x": 925,
+      "y": 1280
+     },
+     {
+      "x": 780,
+      "y": 1280
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 3\""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "6' 1\""
+     }
+    ],
+    "ceiling": "",
+    "openings": [
+     {
+      "kind": "bifold",
+      "wall": 1,
+      "at": 0.5,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "bifold to front entry"
+     }
+    ],
+    "items": []
+   }
+  ],
+  "ignored": [
+   "exterior dimensions 5' 4\", 4' 7\", 4' 8\", 3' 7\", 13' 4\", 3' 1\", 4', 3' 7\", 8', 8' 8\", 6' 4\", 7' 8\"",
+   "stair dims 3', 3' 5\", 2' 3\", 1' 10\"",
+   "toilet dims 2', 5\"",
+   "Up labels"
+  ]
+ },
+ "read": {
+  "version": 1,
+  "kind": "blueprint",
+  "rotate": 0,
+  "ignored": [
+   "exterior dimensions 5' 4\", 4' 7\", 4' 8\", 3' 7\", 13' 4\", 3' 1\", 4', 3' 7\", 8', 8' 8\", 6' 4\", 7' 8\"",
+   "stair dims 3', 3' 5\", 2' 3\", 1' 10\"",
+   "toilet dims 2', 5\"",
+   "Up labels"
+  ],
+  "rooms": [
+   {
+    "name": "Garage Entry",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 185,
+      "y": 195
+     },
+     {
+      "x": 262,
+      "y": 195
+     },
+     {
+      "x": 262,
+      "y": 150
+     },
+     {
+      "x": 545,
+      "y": 150
+     },
+     {
+      "x": 545,
+      "y": 395
+     },
+     {
+      "x": 185,
+      "y": 395
+     }
+    ],
+    "walls": [
+     {
+      "length": "1' 4\""
+     },
+     {
+      "length": "8\""
+     },
+     {
+      "length": "4' 10\""
+     },
+     {
+      "length": "4' 4\""
+     },
+     {
+      "length": "5' 7\""
+     },
+     {
+      "length": "3' 6\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.35,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "door swing to garage"
+     },
+     {
+      "kind": "door",
+      "wall": 4,
+      "at": 0.51,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "door to closet"
+     },
+     {
+      "kind": "opening",
+      "wall": 3,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": false,
+      "note": "thin line to den, open side"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Closet",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 185,
+      "y": 412
+     },
+     {
+      "x": 545,
+      "y": 412
+     },
+     {
+      "x": 545,
+      "y": 580
+     },
+     {
+      "x": 185,
+      "y": 580
+     }
+    ],
+    "walls": [
+     {
+      "length": null
+     },
+     {
+      "length": "2' 9\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.49,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "door shared with garage entry"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Den",
+    "guess": "living",
+    "corners": [
+     {
+      "x": 555,
+      "y": 150
+     },
+     {
+      "x": 795,
+      "y": 150
+     },
+     {
+      "x": 795,
+      "y": 575
+     },
+     {
+      "x": 765,
+      "y": 575
+     },
+     {
+      "x": 765,
+      "y": 1300
+     },
+     {
+      "x": 728,
+      "y": 1300
+     },
+     {
+      "x": 728,
+      "y": 1340
+     },
+     {
+      "x": 690,
+      "y": 1340
+     },
+     {
+      "x": 690,
+      "y": 1460
+     },
+     {
+      "x": 275,
+      "y": 1460
+     },
+     {
+      "x": 275,
+      "y": 1375
+     },
+     {
+      "x": 235,
+      "y": 1375
+     },
+     {
+      "x": 235,
+      "y": 1335
+     },
+     {
+      "x": 185,
+      "y": 1335
+     },
+     {
+      "x": 185,
+      "y": 590
+     },
+     {
+      "x": 555,
+      "y": 590
+     }
+    ],
+    "walls": [
+     {
+      "length": "4' 1\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "8' 6\""
+     },
+     {
+      "length": "8\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "9\""
+     },
+     {
+      "length": "1' 6\""
+     },
+     {
+      "length": "7'"
+     },
+     {
+      "length": "1' 6\""
+     },
+     {
+      "length": "9\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "11\""
+     },
+     {
+      "length": "12' 10\""
+     },
+     {
+      "length": "6' 7\""
+     },
+     {
+      "length": "4' 6\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "window",
+      "wall": 8,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "bay window"
+     },
+     {
+      "kind": "opening",
+      "wall": 2,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": false,
+      "note": "open to stairs area"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Stairs",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 800,
+      "y": 178
+     },
+     {
+      "x": 1255,
+      "y": 178
+     },
+     {
+      "x": 1255,
+      "y": 575
+     },
+     {
+      "x": 905,
+      "y": 575
+     },
+     {
+      "x": 905,
+      "y": 375
+     },
+     {
+      "x": 800,
+      "y": 375
+     }
+    ],
+    "walls": [
+     {
+      "length": null
+     },
+     {
+      "length": "3' 9\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "1' 9\""
+     },
+     {
+      "length": "3' 3\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Bathroom",
+    "guess": "bathroom",
+    "corners": [
+     {
+      "x": 780,
+      "y": 592
+     },
+     {
+      "x": 1065,
+      "y": 592
+     },
+     {
+      "x": 1065,
+      "y": 935
+     },
+     {
+      "x": 780,
+      "y": 935
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 10\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "2' 7\""
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 1,
+      "at": 0.27,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "door to hallway"
+     }
+    ],
+    "items": [
+     {
+      "kind": "vanity",
+      "label": "Vanity2",
+      "wall": 3,
+      "from": 0.48,
+      "to": 1,
+      "depth": 105,
+      "size": null
+     },
+     {
+      "kind": "toilet",
+      "label": null,
+      "wall": 3,
+      "from": 0.14,
+      "to": 0.35,
+      "depth": 120,
+      "size": null
+     }
+    ]
+   },
+   {
+    "name": "Hallway",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 1080,
+      "y": 592
+     },
+     {
+      "x": 1255,
+      "y": 592
+     },
+     {
+      "x": 1255,
+      "y": 860
+     },
+     {
+      "x": 1080,
+      "y": 860
+     }
+    ],
+    "walls": [
+     {
+      "length": "3' 1\""
+     },
+     {
+      "length": "4' 9\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Stairs3",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 1080,
+      "y": 860
+     },
+     {
+      "x": 1255,
+      "y": 860
+     },
+     {
+      "x": 1255,
+      "y": 920
+     },
+     {
+      "x": 1080,
+      "y": 920
+     }
+    ],
+    "walls": [
+     {
+      "length": null
+     },
+     {
+      "length": "1' 1\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [],
+    "items": []
+   },
+   {
+    "name": "Front Entry",
+    "guess": "hall",
+    "corners": [
+     {
+      "x": 925,
+      "y": 950
+     },
+     {
+      "x": 1080,
+      "y": 950
+     },
+     {
+      "x": 1080,
+      "y": 920
+     },
+     {
+      "x": 1255,
+      "y": 920
+     },
+     {
+      "x": 1255,
+      "y": 1290
+     },
+     {
+      "x": 925,
+      "y": 1290
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 9\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "6' 4\""
+     },
+     {
+      "length": "5' 10\""
+     },
+     {
+      "length": null
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 4,
+      "at": 0.56,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "entry door"
+     },
+     {
+      "kind": "window",
+      "wall": 3,
+      "at": 0.42,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "window in right wall"
+     },
+     {
+      "kind": "bifold",
+      "wall": 5,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "closet bifold"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "Front Entry Closet",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 780,
+      "y": 955
+     },
+     {
+      "x": 925,
+      "y": 955
+     },
+     {
+      "x": 925,
+      "y": 1280
+     },
+     {
+      "x": 780,
+      "y": 1280
+     }
+    ],
+    "walls": [
+     {
+      "length": "2' 3\""
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "6' 1\""
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "bifold",
+      "wall": 1,
+      "at": 0.5,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "bifold to front entry"
+     }
+    ],
+    "items": []
+   }
+  ]
+ }
+}

@@ -73,6 +73,28 @@ async function pageJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** The rooms Scrivn finds in a page, in the browser, in the traced photo's pixels; null when it finds none. */
+/**
+ * A page drawn for reading and tracing: its long side at most [edge], or, with [enlarge], exactly [edge]. A small
+ * picture (a screenshot of an Encircle or DocuSketch plan) is enlarged, since its numbers read far better large
+ * (2026-11-27: a 486 px plan read about half its numbers; three times larger, most). Drawn on white, so a
+ * see-through PNG does not turn black as a JPEG.
+ */
+function pageCanvas(source: Parameters<typeof drawScaled>[0], edge: number, enlarge: boolean): HTMLCanvasElement {
+  const fitted = drawScaled(source, edge);
+  const long = Math.max(fitted.width, fitted.height);
+  const k = enlarge && long < edge ? edge / long : 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(fitted.width * k));
+  canvas.height = Math.max(1, Math.round(fitted.height * k));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return fitted;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 async function findRooms(canvas: HTMLCanvasElement, photo: { width: number }): Promise<Found | null> {
   const { findBoxes } = await import("@/lib/handSketchBoxes");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -286,8 +308,18 @@ export function DropASketch({
           patch(id, (p) => ({ ...p, sketch: p.trace && p.trace.rooms.length > 0 ? "check" : "failed", sketchError: why }));
           return;
         }
-        // Its numbers checked first, one wall at a time on the photo (Right, or fix it); then the plan they make.
         const trace = readToTrace(body.read, { width: photo.width, height: photo.height });
+        if (trace.printed) {
+          // A printed plan's numbers are type, not handwriting: no wall-by-wall check (twenty taps of Right on an
+          // Encircle plan), straight to the plan, where a number that does not fit is still asked about.
+          patch(id, (p) => ({ ...p, sketch: "ready", trace, read: traceToRead(trace), edited: null, dismissed: [], sketchError: null }));
+          if (autoOpen.current && !openRef.current) {
+            autoOpen.current = false;
+            setOpen({ id, stage: "review" });
+          }
+          return;
+        }
+        // Its numbers checked first, one wall at a time on the photo (Right, or fix it); then the plan they make.
         patch(id, (p) => ({ ...p, sketch: "check", trace, read: null, edited: null, dismissed: [], sketchError: null }));
         if (autoOpen.current && !openRef.current) {
           autoOpen.current = false;
@@ -326,7 +358,9 @@ export function DropASketch({
 
   /** What happens to new pages: their scopes read where Scrivn can, their sketches read or opened to trace. */
   const work = useCallback(
-    (made: DropPage[], resumed: boolean) => {
+    (all: DropPage[], resumed: boolean) => {
+      // A page not yet started waits for its Read (or Trace) button, after a reload too.
+      const made = all.filter((p) => !p.held);
       if (canReadScope) queueScope(made.filter((p) => p.scope === "unread" && (resumed ? !!blobsRef.current[p.id] : true)).map((p) => p.id));
       if (resumed) return;
       const sketches = made.filter((p) => p.sketch === "check" && p.photo);
@@ -350,7 +384,15 @@ export function DropASketch({
     );
   }, [toWork, work]);
 
-  const addFiles = async (files: File[]) => {
+  /** The pages added and not yet started: read (or opened to trace) once the person says they are the right ones. */
+  const startHeld = () => {
+    const ids = pages.filter((p) => p.held).map((p) => p.id);
+    if (ids.length === 0) return;
+    setPages((ps) => ps.map((p) => (p.held ? { ...p, held: false } : p)));
+    setToWork({ ids, resumed: false });
+  };
+
+  const addFiles = async (files: File[], start = false) => {
     if (files.length === 0) return;
     setError(null);
     setSaved(null);
@@ -374,8 +416,8 @@ export function DropASketch({
       }
       try {
         const original = await decodeImage(file);
-        const big = drawScaled(original, PAGE_EDGE);
-        const small = drawScaled(original, PHOTO_EDGE);
+        const big = pageCanvas(original, PAGE_EDGE, false);
+        const small = pageCanvas(original, PHOTO_EDGE, true);
         if (typeof ImageBitmap !== "undefined" && original instanceof ImageBitmap) original.close();
         const photo = { url: small.toDataURL("image/jpeg", 0.85), width: small.width, height: small.height };
         madeBlobs[id] = await pageJpeg(big);
@@ -395,16 +437,19 @@ export function DropASketch({
         problems.push(`${name} could not be opened. Try another photo, or take one.`);
       }
     }
-    setPages((ps) => [...ps, ...made]);
+    // Started at once only when asked for (the samples); a page the person chose waits for their Read button, so a
+    // wrong photo can come off before anything is read.
+    const added = start ? made : made.map((p) => ({ ...p, held: true }));
+    setPages((ps) => [...ps, ...added]);
     setBlobs((b) => ({ ...b, ...madeBlobs }));
     setBusy(null);
     if (problems.length) setError(problems.join(" "));
-    setToWork({ ids: made.map((p) => p.id), resumed: false });
+    if (start) setToWork({ ids: made.map((p) => p.id), resumed: false });
   };
 
   const addSample = async (kind: "sketch" | "scope") => {
     const s = kind === "sketch" ? drawSample() : drawSampleScope();
-    await addFiles([await dataUrlFile(s.dataUrl, kind === "sketch" ? "sample-sketch.jpg" : "sample-scope.jpg")]);
+    await addFiles([await dataUrlFile(s.dataUrl, kind === "sketch" ? "sample-sketch.jpg" : "sample-scope.jpg")], true);
   };
 
   /* ── One page's sketch ────────────────────────────────────────────────────────────────────────── */
@@ -608,6 +653,9 @@ export function DropASketch({
   /* ── The page ─────────────────────────────────────────────────────────────────────────────────── */
 
   const reading = pages.some((p) => p.sketch === "reading" || p.scope === "reading");
+  const held = pages.filter((p) => p.held);
+  /** What the start button does: Scrivn reads the pages, or (no reading here) opens them to trace. */
+  const canStartRead = canReadSketch || (canReadScope && held.some((p) => p.scope === "unread"));
   const toCheck = pages.filter((p) => p.sketch === "check" || p.sketch === "failed");
   const unreadScopes = pages.filter((p) => p.scope === "unread" && p.sketch === "none");
   const lines = shownDoc ? tidyLineCount(shownDoc) : 0;
@@ -728,9 +776,21 @@ export function DropASketch({
                   onYesSketch={() => yesSketch(page)}
                   onReadScope={() => queueScope([page.id])}
                   onRemove={() => removePage(page)}
+                  held={!!page.held}
                 />
               ))}
             </ol>
+            {held.length > 0 ? (
+              <div className={styles.startBar}>
+                <p className={styles.say}>
+                  <strong>{held.length === 1 ? "Is this the right page?" : `Are these the right ${held.length} pages?`}</strong>{" "}
+                  {held.length === 1 ? "If not, take it off and add another." : "Take off any that are not."} {canStartRead ? "Nothing is read until you say." : ""}
+                </p>
+                <button type="button" className="btn-primary" onClick={startHeld}>
+                  {canStartRead ? (held.length === 1 ? "Read it" : `Read the ${held.length} pages`) : held.length === 1 ? "Trace it" : "Start"}
+                </button>
+              </div>
+            ) : null}
             <div
               className={`${styles.dropSmall} ${dragOver ? styles.dropOn : ""}`}
               onDragOver={(e) => {
@@ -832,6 +892,7 @@ function PageRow({
   onYesSketch,
   onReadScope,
   onRemove,
+  held,
 }: {
   page: DropPage;
   index: number;
@@ -846,6 +907,8 @@ function PageRow({
   onYesSketch: () => void;
   onReadScope: () => void;
   onRemove: () => void;
+  /** Added and not started: only Take it off, until the Read (or Trace) button under the list. */
+  held: boolean;
 }) {
   const lines = scopeLines(page.scopeRead);
   const rooms = page.scopeRead?.rooms.length ?? 0;
@@ -939,17 +1002,18 @@ function PageRow({
           </strong>{" "}
           <span className={styles.pageFile}>{page.file}</span>
         </p>
-        {sketchLine ? <div className={styles.pageSide}>{sketchLine}</div> : null}
+        {held ? <div className={styles.pageSide}><span>Not read yet.</span></div> : null}
+        {!held && sketchLine ? <div className={styles.pageSide}>{sketchLine}</div> : null}
         {page.sketchError && page.sketch !== "ready" ? <p className={styles.pageError}>{page.sketchError}</p> : null}
-        {scopeLine ? <div className={styles.pageSide}>{scopeLine}</div> : null}
+        {!held && scopeLine ? <div className={styles.pageSide}>{scopeLine}</div> : null}
         {page.scopeError && page.scope !== "read" ? <p className={styles.pageError}>{page.scopeError}</p> : null}
         <div className={styles.pageLinks}>
-          {page.photo && page.sketch === "none" ? (
+          {!held && page.photo && page.sketch === "none" ? (
             <button type="button" className="link-button" onClick={onYesSketch}>
               {missedSketch ? "Scrivn may have missed a sketch on it: look again" : "There's a sketch on it"}
             </button>
           ) : null}
-          {page.sketch !== "none" && page.sketch !== "reading" ? (
+          {!held && page.sketch !== "none" && page.sketch !== "reading" ? (
             <button type="button" className="link-button" onClick={onNoSketch}>
               No sketch on it
             </button>

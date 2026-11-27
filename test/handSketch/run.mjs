@@ -291,6 +291,36 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   check(near(b.rooms[0].ceilingHeightFeet, 8, 1e-6), "and the bare ceiling is 8 feet");
 }
 
+/* ── Printed plans: Encircle and DocuSketch (2026-11-27) ───────────────────────────────────── */
+
+{
+  // Real reads of two printed plans (screenshots the owner sent): each room's inside sizes, a number on each
+  // side of a shared wall, thick walls. Built as printed plans, neighbours keep their own corners.
+  const { readToTrace, traceToRead } = mod;
+  const kinds = (b) => b.questions.reduce((t, q) => ({ ...t, [q.kind]: (t[q.kind] ?? 0) + 1 }), {});
+  const enc = fixture("encircle.model.json").read;
+  check(enc.kind === "blueprint", "the Encircle plan is read as a printed plan");
+  const e = buildFromRead(enc);
+  const ek = kinds(e);
+  check(e.questions.length <= 8 && !ek.tapeWall && (ek.wallDiffers ?? 0) <= 2, `the Encircle plan asks a handful, none to tape a wall (got ${JSON.stringify(ek)})`);
+  const byName = (b, read, name) => read.rooms.findIndex((r) => r.name === name);
+  const ew = (name, i) => e.walls.find((w) => w.room === byName(e, enc, name) && w.wall === i);
+  for (const [name, i, inches] of [["Office", 0, 187], ["Office", 1, 133], ["Rec Room", 8, 320], ["Furnace Room", 0, 113], ["Furnace Room", 1, 200], ["Furnace Room", 2, 107]]) {
+    const w = ew(name, i);
+    check(w && w.source === "written" && near(w.inches, inches, 0.5), `${name}'s ${feetInches(inches)} stands (got ${w && feetInches(w.inches)}, ${w && w.source})`);
+  }
+  // 9'7" on the Rec Room side of the Furnace Room's top wall, 9'5" inside it: both stand.
+  check(ew("Office", 4).source === "written" && ew("Furnace Room", 0).source === "written", "a wall's two numbers, one each side, both stand");
+  const ds = buildFromRead(fixture("docusketch.model.json").read);
+  const dk = kinds(ds);
+  check(ds.questions.length <= 8 && !dk.tapeWall, `the DocuSketch plan asks a handful, none to tape a wall (got ${JSON.stringify(dk)})`);
+  check(ds.rooms.length === 9, `and has all nine rooms (got ${ds.rooms.length})`);
+  // Through the page's check and back, a printed plan is still built as one.
+  const back = traceToRead(readToTrace(enc, { width: 487, height: 632 }));
+  check(back.kind === "blueprint" && buildFromRead(back).questions.length === e.questions.length, "a printed plan stays printed through the check");
+  check(traceToRead(readToTrace(spareRead, { width: 1, height: 1 })).kind === "hand", "and a hand sketch stays a hand sketch");
+}
+
 /* ── Against the tape ───────────────────────────────────────────────────────────────────────── */
 
 const tape = fixture("tape.json");

@@ -576,3 +576,15 @@
   align-items: center;
   justify-content: space-between;
 }
+
+/* Pages added and not started: the one button that reads them (or opens them to trace). */
+.startBar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 2px solid #1b3a5c;
+  border-radius: 10px;
+  background: #f4f7fa;
+}

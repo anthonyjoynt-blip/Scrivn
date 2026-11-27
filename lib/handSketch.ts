@@ -151,6 +151,16 @@ export function feetInches(inches: number): string {
 const SQUARE_WITHIN_DEG = 15;
 /** Corners of different rooms drawn this close (a share of the drawing's size) are the same corner. */
 const SAME_CORNER = 0.035;
+/**
+ * A printed plan (Encircle, DocuSketch, a blueprint: the read's kind "blueprint", 2026-11-27) is drawn to
+ * scale with thick walls, and writes each room's INSIDE sizes: a wall between two rooms carries a number on
+ * each side (9'7" in one room, 9'5" in the next). Neighbours' corners are not merged there, as both numbers
+ * could not then stand; each room keeps its own corners, and every corner leans this softly (inches) on
+ * where the plan draws it, which keeps the rooms where they are drawn without moving a written size.
+ */
+const PRINTED_ANCHOR = 6;
+/** On a printed plan an unwritten wall is its drawn length to within this share, not a hand's guess. */
+const PRINTED_DRAWN = 0.05;
 
 export type WallSource =
   /** The written number, as written. */
@@ -223,12 +233,13 @@ function rotateAll(read: HandSketchRead): DrawnPoint[][] {
   return upright.map((corners) => corners.map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c })));
 }
 
-function cornerGraph(rooms: DrawnPoint[][]): CornerGraph {
+function cornerGraph(rooms: DrawnPoint[][], merge = true): CornerGraph {
   const all = rooms.flat();
   const xs = all.map((p) => p.x);
   const ys = all.map((p) => p.y);
   const size = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  const tol = SAME_CORNER * size;
+  // Not merging: no distance is near enough, not even none.
+  const tol = merge ? SAME_CORNER * size : -1;
   const points: DrawnPoint[] = [];
   const counts: number[] = [];
   const roomCorner = rooms.map((corners) =>
@@ -304,7 +315,8 @@ export interface SolvedOutline {
  */
 export function solveOutline(read: HandSketchRead): SolvedOutline {
   const drawn = rotateAll(read);
-  const graph = cornerGraph(drawn);
+  const printed = read.kind === "blueprint";
+  const graph = cornerGraph(drawn, !printed);
 
   // Inches per drawn pixel: the median over the written walls. Only the unwritten walls use it.
   const ratios: number[] = [];
@@ -328,6 +340,18 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
   const add = (coeffs: [number, number][], rhs: number, sigma: number) => rows.push({ coeffs: new Map(coeffs), rhs, sigma });
   add([[X(0), 1]], 0, 1e-3);
   add([[Y(0), 1]], 0, 1e-3);
+  if (printed) {
+    // Every corner where the plan draws it, softly, measured from the corner held at the origin.
+    const origin = (drawn[0] as DrawnPoint[])[0] as DrawnPoint;
+    read.rooms.forEach((room, r) =>
+      room.corners.forEach((_, i) => {
+        const k = (graph.roomCorner[r] as number[])[i] as number;
+        const p = (drawn[r] as DrawnPoint[])[i] as DrawnPoint;
+        add([[X(k), 1]], scale * (p.x - origin.x), PRINTED_ANCHOR);
+        add([[Y(k), 1]], scale * (p.y - origin.y), PRINTED_ANCHOR);
+      }),
+    );
+  }
 
   type WallEq = { room: number; wall: number; a: number; b: number; ux: number; uy: number; axis: boolean; written: number | null };
   const eqs: WallEq[] = [];
@@ -346,7 +370,7 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
       const written = parseLength((room.walls[i] ?? { length: null }).length);
       eqs.push({ room: r, wall: i, a, b, ux: len ? dx / len : 1, uy: len ? dy / len : 0, axis, written });
       if (a === b || len === 0) continue;
-      const prior = Math.max(3, 0.3 * scale * len);
+      const prior = printed ? Math.max(2, PRINTED_DRAWN * scale * len) : Math.max(3, 0.3 * scale * len);
       if (axis) {
         const horizontal = Math.abs(dx) >= Math.abs(dy);
         const along = horizontal ? X : Y;
@@ -608,7 +632,8 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
 
   for (const w of solved.walls) {
     if (w.source === "written-differs") questions.push({ kind: "wallDiffers", room: w.room, wall: w.wall, written: w.written as number, closes: w.inches });
-    if (w.source === "drawing") questions.push({ kind: "tapeWall", room: w.room, wall: w.wall, inches: w.inches });
+    // A printed plan is drawn to scale: a wall it gives no number takes its drawn length, unasked.
+    if (w.source === "drawing" && read.kind !== "blueprint") questions.push({ kind: "tapeWall", room: w.room, wall: w.wall, inches: w.inches });
   }
   return { rooms, walls: solved.walls, placed, questions, scale: solved.scale };
 }

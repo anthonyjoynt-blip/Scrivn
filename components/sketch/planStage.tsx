@@ -90,9 +90,14 @@ export async function mountPlan<T>(
       }),
     );
 
-    // React renders asynchronously and Konva paints on a frame after that.
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    const stage = Konva.stages.find((s) => host.contains(s.container()));
+    // React renders asynchronously and Konva paints on a frame after that. Looked for again for a while rather than
+    // once: with two plans drawn at the same moment (the drop-a-sketch page and its review, 2026-11-27) or a slow
+    // phone, 120 ms was not always enough, and the picture never came ("Drawing the plan…" for good).
+    let stage: Konva.Stage | undefined;
+    for (let waited = 0; !stage && waited < 3000; waited += 60) {
+      await new Promise((resolve) => setTimeout(resolve, waited === 0 ? 120 : 60));
+      stage = Konva.stages.find((s) => host.contains(s.container()));
+    }
     if (!stage) return null;
 
     // Draw synchronously before reading the pixels: batchDraw waits for a frame, and a frame never
