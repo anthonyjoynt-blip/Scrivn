@@ -311,9 +311,30 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   }
   // 9'7" on the Rec Room side of the Furnace Room's top wall, 9'5" inside it: both stand.
   check(ew("Office", 4).source === "written" && ew("Furnace Room", 0).source === "written", "a wall's two numbers, one each side, both stand");
+  // Rooms laid over each other (square feet inside two rooms at once, sampled every 2"): on the live build of
+  // 2026-11-27 the Rec Room lay over a strip of the Office and the Furnace Room, as the closet's 3'6" was held on
+  // the whole 7'7" run of wall beside it. Inches of shared wall line are all that is left.
+  const overlapSqFt = (b) => {
+    const polys = b.rooms.map((r) => r.vertices);
+    const xs = polys.flat().map((p) => p.x), ys = polys.flat().map((p) => p.y);
+    const inside = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], q = poly[j]; if (a.y > p.y !== q.y > p.y && p.x < ((q.x - a.x) * (p.y - a.y)) / (q.y - a.y) + a.x) c = !c; } return c; };
+    let n = 0;
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2) for (let y = Math.min(...ys); y <= Math.max(...ys); y += 2) if (polys.filter((poly) => inside({ x, y }, poly)).length > 1) n++;
+    return (n * 4) / 144;
+  };
+  const encOver = overlapSqFt(e);
+  check(encOver < 5, `the Encircle rooms sit side by side, not over each other (${encOver.toFixed(1)} sq ft shared; 43 on the build of 11-27)`);
+  const recRoom = byName(e, enc, "Rec Room");
+  const under = enc.rooms.findIndex((r) => !r.name && r.walls[2]?.length === "6'10\"");
+  const w7 = e.walls.find((w) => w.room === recRoom && w.wall === 7);
+  const u0 = e.walls.find((w) => w.room === under && w.wall === 0);
+  check(w7.source === "written-differs" && w7.inches > 80, `the closet's 3'6" is not held on the Rec Room's whole 7'+ run (got ${feetInches(w7.inches)}, ${w7.source})`);
+  check(u0.source === "written-differs" && near(u0.inches, 82, 3), `and the room under the stairs is its written 6'10", not squeezed to 3'8" (got ${feetInches(u0.inches)})`);
+  check(e.questions.filter((q) => q.kind === "wallDiffers").length === 2, "the two misplaced numbers are asked about");
   const ds = buildFromRead(fixture("docusketch.model.json").read);
   const dk = kinds(ds);
-  check(ds.questions.length <= 8 && !dk.tapeWall, `the DocuSketch plan asks a handful, none to tape a wall (got ${JSON.stringify(dk)})`);
+  // A 486 px screenshot: about half its numbers are misread, so its questions are many; none ask for a tape.
+  check(!dk.tapeWall, `the DocuSketch plan asks no one to tape a wall (got ${JSON.stringify(dk)})`);
   check(ds.rooms.length === 9, `and has all nine rooms (got ${ds.rooms.length})`);
   // Through the page's check and back, a printed plan is still built as one.
   const back = traceToRead(readToTrace(enc, { width: 487, height: 632 }));
