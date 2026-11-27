@@ -34,7 +34,7 @@ async function load() {
     [
       `export * from "${lib("dryingPlan.ts")}";`,
       `export * from "${lib("dryingPlanSketch.ts")}";`,
-      `export { claimEquipment, roomEquipment, affectedUpperSquareFeet, DEFAULT_EQUIPMENT_SETTINGS } from "${lib("equipment.ts")}";`,
+      `export { claimEquipment, roomEquipment, affectedUpperSquareFeet, DEFAULT_EQUIPMENT_SETTINGS, classFromWetShare, wetSurfaceShare, sketchRoomSurfaces, sizingClass, claimEquipmentSettings } from "${lib("equipment.ts")}";`,
       `export { PIXELS_PER_FOOT, isInsideRoom } from "${lib("sketch.ts")}";`,
       `export { emptyMoistureMap, emptyRoomMoisture } from "${lib("moisture.ts")}";`,
     ].join("\n"),
@@ -381,6 +381,46 @@ test("two dehumidifiers in a long room are spread along it", () => {
   equal(spots.length, 2, "both placed");
   assert(spots[0].x < 20 && spots[1].x > 20, `one each half: ${spots.map((s) => s.x)}`);
   assert(Math.hypot(spots[0].x - spots[1].x, spots[0].y - spots[1].y) >= m.DEHU_SEPARATION_FEET, "apart");
+});
+
+/* ── the water class from what is wet (2026-11-27) ─────────────────────────────────────────────── */
+
+test("S500's class from the wet share of floor, wall and ceiling: under 5% 1, 5-40% 2, over 40% 3", () => {
+  equal([0, 0.049, 0.05, 0.4, 0.401, 1].map(m.classFromWetShare), [1, 1, 2, 2, 3, 3], "boundaries");
+});
+
+test("the owner's room: 450 sq ft, 8 ft, floor and ceiling saturated, walls to 2 ft -> class 3, 2 medium LGRs", () => {
+  // 15 x 30: floor 450 + ceiling 450 + walls 90 x 8 = 720; wet 450 + 450 + 90 x 2 = 1080 of 1620 = two thirds.
+  const room = rect({ lengthFeet: 30, widthFeet: 15, wetCeilingShare: 1 });
+  near(m.wetSurfaceShare([room.surfaces]), 1080 / 1620, 1e-9, "wet share");
+  equal(m.classFromWetShare(m.wetSurfaceShare([room.surfaces])), 3, "class");
+  // 3,600 cu ft / 40 = 90 PPD: two 70 PPD units (at class 2 it was 72 PPD, two only just, and one below 437 sq ft).
+  const plan = m.dryingPlan([room], { ...LGR, waterClass: 3 });
+  near(plan.dehumidifiers.required, 90, 1e-9, "PPD");
+  equal(plan.dehumidifiers.units, 2, "dehumidifiers");
+  // At class 3 two medium units start just over 350 sq ft (2,800 cu ft): 15 x 24 = 360.
+  equal(m.dryingPlan([rect({ lengthFeet: 24, widthFeet: 15, wetCeilingShare: 1 })], { ...LGR, waterClass: 3 }).dehumidifiers.units, 2, "360 sq ft");
+  // A wall wet past the ceiling counts the ceiling height, not more.
+  near(rect({ wetHeightFeet: 20 }).surfaces.wet.walls, 44 * 8, 1e-9, "wet walls capped at the height");
+});
+
+test("a claim sizes at its own class, else the moisture map's wet share, else class 2", () => {
+  const room = box("bed", 0, 0, 15, 30);
+  const walls = room.vertices.map((v) => v.id);
+  const sketch = { rooms: [room], freeWalls: [] };
+  const soaked = moisture({ bed: { wallReadings: walls.map((id, i) => reading(`r${i}`, id, { height: 2 })), floorCells: paint(15, 30), ceilingCells: paint(15, 30) } });
+  const s = m.sizingClass(null, sketch, soaked);
+  equal([s.waterClass, s.from], [3, "wet"], "no class on the claim: from the map");
+  near(s.share, 1080 / 1620, 0.01, "the map's wet share");
+  equal(m.sizingClass(2, sketch, soaked).waterClass, 2, "the claim's own class stands");
+  equal(m.sizingClass(4, sketch, soaked).from, "claim", "class 4 is the claim's call");
+  equal(m.sizingClass(null, sketch, m.emptyMoistureMap()), { waterClass: 2, from: "default", share: null }, "no map: class 2");
+  // One corner of floor and nothing else: a class 1 job.
+  const corner = moisture({ bed: { floorCells: paint(3, 3) } });
+  equal(m.sizingClass(undefined, sketch, corner).waterClass, 1, "a little wet: class 1");
+  // And the claim's equipment is sized at it: 3,600 cu ft at class 3 -> 2 medium; it was class 2 whatever the claim said.
+  equal(m.claimEquipment(sketch, soaked, m.claimEquipmentSettings(null, sketch, soaked)).totalDehumidifiers.required, 90, "PPD at class 3");
+  equal(m.claimEquipment(sketch, soaked, m.claimEquipmentSettings(2, sketch, soaked)).totalDehumidifiers.required, 72, "PPD at the claim's class 2");
 });
 
 test("the job's dehumidifiers are dealt to rooms by volume without gaining or losing one", () => {

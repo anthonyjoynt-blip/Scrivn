@@ -5,7 +5,7 @@ import "./drying-log.css";
 import { DryingLogPanel } from "./DryingLogPanel";
 import { logStatus, type DryingLog } from "@/lib/dryingLog";
 import { dryingLogPdfParams } from "@/lib/dryingLogPdf";
-import { claimEquipment, DEFAULT_EQUIPMENT_SETTINGS } from "@/lib/equipment";
+import { claimEquipment, claimEquipmentSettings } from "@/lib/equipment";
 import type { JobInfoGroup } from "@/lib/jobInformation";
 import type { Letterhead } from "@/lib/letterhead";
 import type { MoistureMap } from "@/lib/moisture";
@@ -31,6 +31,7 @@ export function DryingLogSection({
   onOpenChange,
   sketch,
   moisture,
+  waterClass,
   onMoistureChange,
   defaultBy,
   jobNumber,
@@ -45,6 +46,8 @@ export function DryingLogSection({
   onOpenChange: (open: boolean) => void;
   sketch: Sketch;
   moisture: MoistureMap;
+  /** The claim's class from Claim details, which Day 1's dehumidifiers are sized at (`sizingClass`). */
+  waterClass?: number | null;
   onMoistureChange: (next: MoistureMap) => void;
   defaultBy: string;
   jobNumber: string;
@@ -58,10 +61,10 @@ export function DryingLogSection({
 
   // What the drying plan calls for, from the same engine as everywhere else, to start Day 1's equipment from.
   const equipment = useMemo(() => {
-    const result = claimEquipment(sketch, moisture, DEFAULT_EQUIPMENT_SETTINGS);
+    const result = claimEquipment(sketch, moisture, claimEquipmentSettings(waterClass, sketch, moisture));
     if (result.rooms.length === 0) return null;
     return { airMovers: result.totalAirMovers, dehumidifiers: result.totalDehumidifiers.units };
-  }, [sketch, moisture]);
+  }, [sketch, moisture, waterClass]);
 
   if (!open) {
     return (

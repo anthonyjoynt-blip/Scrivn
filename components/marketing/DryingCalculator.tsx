@@ -10,6 +10,8 @@ import {
   type EquipmentSettings,
   type UnitSize,
   type WaterClass,
+  classFromWetShare,
+  wetSurfaceShare,
 } from "@/lib/equipment";
 import { type DryingRoom, type RoomDryingPlan, dryingPlan, hasWetArea, rectangleRoom } from "@/lib/dryingPlan";
 import { formatFeetInches, parseFeetInches } from "@/lib/sketch";
@@ -91,12 +93,21 @@ function toDryingRoom(row: RoomRow): DryingRoom | null {
 }
 
 export function DryingCalculator() {
-  const [settings, setSettings] = useState<EquipmentSettings>(DEFAULT_EQUIPMENT_SETTINGS);
+  const [chosen, setChosen] = useState<EquipmentSettings>(DEFAULT_EQUIPMENT_SETTINGS);
+  /**
+   * The class, set from the share of the wet rooms' surface marked wet unless one is picked (2026-11-27). It was a
+   * picker left at Class 2, so a saturated room was sized as a Class 2 one.
+   */
+  const [classPick, setClassPick] = useState<WaterClass | "wet">("wet");
   const [rows, setRows] = useState<RoomRow[]>(() => [newRoom(1)]);
   const ids = useId();
 
   const typed = rows.map((row) => ({ row, room: toDryingRoom(row) }));
   const wet = typed.flatMap(({ room }) => (room && hasWetArea(room) ? [room] : []));
+  const share = wetSurfaceShare(wet.flatMap((room) => (room.surfaces ? [room.surfaces] : [])));
+  const fromWet = classFromWetShare(share);
+  const settings: EquipmentSettings = { ...chosen, waterClass: classPick === "wet" ? fromWet : classPick };
+  const setSettings = (next: EquipmentSettings) => setChosen(next);
   const plan = dryingPlan(wet, settings);
   const planFor = (key: number) => plan.rooms.find((r) => r.roomId === String(key)) ?? null;
 
@@ -114,9 +125,12 @@ export function DryingCalculator() {
           <label htmlFor={`${ids}-class`}>Water class</label>
           <select
             id={`${ids}-class`}
-            value={settings.waterClass}
-            onChange={(e) => setSettings({ ...settings, waterClass: Number(e.target.value) as WaterClass })}
+            value={classPick}
+            onChange={(e) => setClassPick(e.target.value === "wet" ? "wet" : (Number(e.target.value) as WaterClass))}
           >
+            <option value="wet">
+              {wet.length ? `From what's wet: Class ${fromWet} (${Math.round(share * 100)}% of surfaces)` : "From what's wet"}
+            </option>
             {([1, 2, 3, 4] as WaterClass[]).map((c) => (
               <option key={c} value={c}>
                 {CLASS_LABEL[c]}
@@ -198,7 +212,9 @@ export function DryingCalculator() {
         <strong>How it&apos;s worked out.</strong> Air movers, per room: 1, plus 1 for every 50 sq ft of wet floor, plus 1 for every 100
         sq ft of wet wall above 2 ft and wet ceiling, plus 1 for each inset or offset over 18&quot;, each part rounded up. Dehumidifiers are sized once
         over all the rooms together, since the air moves between them: LGR at cubic feet ÷ 100, 50 or 40 for class 1, 2 or 3–4;
-        desiccant at 1, 2 or 3 air changes an hour; each unit rated at the low end of its size.
+        desiccant at 1, 2 or 3 air changes an hour; each unit rated at the low end of its size. The class follows how much of the
+        rooms&apos; floor, wall and ceiling surface is wet, as IICRC S500 sets it: under 5% class 1, 5–40% class 2, over 40% class 3.
+        Pick one instead when you know better, and class 4 for water held deep in hardwood, plaster or concrete.
       </p>
       <p className="mk-calc-method">
         The plans are a first placement: movers a foot off the wet walls, angled in and all blowing the same way round the room;

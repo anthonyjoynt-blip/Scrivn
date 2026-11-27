@@ -34,6 +34,7 @@ export function EquipmentPanel({
   statedEquipment,
   onSettingsChange,
   onResolveEquipment,
+  classNote,
 }: {
   sketch: Sketch;
   moisture: MoistureMap;
@@ -53,6 +54,8 @@ export function EquipmentPanel({
    */
   statedEquipment?: Record<string, Partial<Record<string, number>>>;
   onSettingsChange: (next: EquipmentSettings) => void;
+  /** Where the water class came from: the claim, what is marked wet, or a pick here. */
+  classNote?: string | null;
   /** Adopt the recommendation (a number) or stand by what was stated (null). Either resolves it. */
   onResolveEquipment?: (roomName: string, equipmentType: string, adopt: number | null) => void;
 }) {
@@ -87,6 +90,7 @@ export function EquipmentPanel({
               </option>
             ))}
           </select>
+          {classNote ? <span className="field-note">{classNote}</span> : null}
         </label>
 
         <label>

@@ -314,6 +314,85 @@ export function claimEquipment(sketch: Sketch, map: MoistureMap, settings: Equip
   };
 }
 
+/* ── The water class, from what is wet ─────────────────────────────────────────────────────────── */
+
+/** A space's surfaces in square feet: what IICRC S500 measures a water class against. */
+export interface Surfaces {
+  floor: number;
+  walls: number;
+  ceiling: number;
+}
+
+/** A room's surfaces: all of them, and the part that is wet. */
+export interface RoomSurfaces {
+  total: Surfaces;
+  wet: Surfaces;
+}
+
+const surfaceSum = (s: Surfaces) => s.floor + s.walls + s.ceiling;
+
+/** The share (0 to 1) of the combined floor, wall and ceiling surface that is wet, over every room given; 0 with none. */
+export function wetSurfaceShare(rooms: RoomSurfaces[]): number {
+  const total = rooms.reduce((sum, r) => sum + surfaceSum(r.total), 0);
+  if (!(total > 0)) return 0;
+  const wet = rooms.reduce((sum, r) => sum + Math.min(surfaceSum(r.wet), surfaceSum(r.total)), 0);
+  return wet / total;
+}
+
+/**
+ * IICRC S500's water class from that share: under 5% of the combined floor, wall and ceiling surface wet is Class 1,
+ * 5% to 40% Class 2, over 40% Class 3 (2026-11-27). The class was a picker left at Class 2 whatever was marked wet, so a
+ * room with a saturated floor and ceiling and walls wet to 2 ft (about two thirds of its surface) was sized at Class 2:
+ * cubic feet / 50 rather than / 40, a dehumidifier short from about 350 sq ft. Class 4 (water held deep in dense
+ * materials: hardwood, plaster, concrete) is about the materials, never the area, so it is only ever chosen.
+ */
+export function classFromWetShare(share: number): WaterClass {
+  if (share > 0.4) return 3;
+  if (share >= 0.05) return 2;
+  return 1;
+}
+
+/**
+ * A sketch room's surfaces off the moisture map: floor and ceiling its footprint, walls its run times its ceiling
+ * height; wet as marked. A wall reading counts its whole wet height here: S500's share is of all the surface, where the
+ * air mover count (`affectedUpperSquareFeet`) only takes wall above 2 ft.
+ */
+export function sketchRoomSurfaces(room: SketchRoom, map: MoistureMap): RoomSurfaces {
+  const footprint = grossFloorArea(room) ?? 0;
+  const height = room.ceilingHeightFeet ?? 8;
+  const run = wallsOf(room).reduce((sum, w) => sum + (w.lengthFeet ?? 0), 0);
+  const summary = roomMoistureSummary(room, map);
+  return {
+    total: { floor: footprint, walls: run * height, ceiling: footprint },
+    wet: {
+      floor: affectedFloorSquareFeet(room, map, null),
+      walls: summary.readings.reduce((sum, r) => sum + (r.affectedLengthFeet ?? 0) * Math.min(height, Math.max(0, r.affectedHeightFeet)), 0),
+      ceiling: summary.affectedCeilingSquareFeet,
+    },
+  };
+}
+
+/** Where a claim's sizing class came from: Claim details, the moisture map's wet share, or neither (Class 2). */
+export type SizingClassSource = "claim" | "wet" | "default";
+
+/**
+ * The class a claim's equipment is sized at (2026-11-27): the claim's own class from Claim details when it has one;
+ * else the class the moisture map's wet share gives (`classFromWetShare`); else Class 2. Before this every claim was
+ * sized at Class 2, whatever class it was given.
+ */
+export function sizingClass(claimClass: number | null | undefined, sketch: Sketch, map: MoistureMap): { waterClass: WaterClass; from: SizingClassSource; share: number | null } {
+  if (claimClass === 1 || claimClass === 2 || claimClass === 3 || claimClass === 4) return { waterClass: claimClass, from: "claim", share: null };
+  const affected = sketch.rooms.filter((room) => hasRoomMoisture(map, room.id));
+  const share = affected.length ? wetSurfaceShare(affected.map((room) => sketchRoomSurfaces(room, map))) : 0;
+  if (!(share > 0)) return { waterClass: DEFAULT_EQUIPMENT_SETTINGS.waterClass, from: "default", share: null };
+  return { waterClass: classFromWetShare(share), from: "wet", share };
+}
+
+/** The equipment settings a claim is sized at: the usual LGR and unit size, at `sizingClass`. */
+export function claimEquipmentSettings(claimClass: number | null | undefined, sketch: Sketch, map: MoistureMap): EquipmentSettings {
+  return { ...DEFAULT_EQUIPMENT_SETTINGS, waterClass: sizingClass(claimClass, sketch, map).waterClass };
+}
+
 /* ── Confirm or suggest ────────────────────────────────────────────────────────────────────────── */
 
 export interface EquipmentSuggestion {

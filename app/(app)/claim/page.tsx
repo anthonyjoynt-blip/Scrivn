@@ -288,8 +288,8 @@ export default function Home() {
    */
   // Built in lib/claimGeneration.ts, where a transcript read while the claim was off screen uses it too.
   const equipmentSuggestions = useMemo<EquipmentSuggestions | undefined>(
-    () => equipmentSuggestionsFor(sketch, moisture, resolvedSuggestions),
-    [sketch, moisture, resolvedSuggestions],
+    () => equipmentSuggestionsFor(sketch, moisture, resolvedSuggestions, claim.waterClass),
+    [sketch, moisture, resolvedSuggestions, claim.waterClass],
   );
   /**
    * Asbestos abatement — phase 1 of the Remediation loss type.
@@ -1866,6 +1866,7 @@ export default function Home() {
           alert={clashBanner}
           knownRoomNames={sketchRoomNames}
           moisture={moisture}
+          waterClass={claim.waterClass}
           statedEquipment={statedEquipment}
           onResolveEquipment={handleResolveEquipment}
           onMoistureChange={setMoisture}
@@ -1942,6 +1943,7 @@ export default function Home() {
           onOpenChange={setShowDryingLog}
           sketch={sketch}
           moisture={moisture}
+          waterClass={claim.waterClass}
           onMoistureChange={setMoisture}
           defaultBy={claim.pmName}
           jobNumber={claim.jobNumber}

@@ -158,7 +158,7 @@ import {
 } from "@/lib/moisture";
 import { MoistureLegend, MoisturePanel } from "./MoisturePanel";
 import { EquipmentPanel } from "./EquipmentPanel";
-import { DEFAULT_EQUIPMENT_SETTINGS, type EquipmentSettings } from "@/lib/equipment";
+import { DEFAULT_EQUIPMENT_SETTINGS, type EquipmentSettings, type WaterClass, sizingClass } from "@/lib/equipment";
 import { sketchDryingPlan } from "@/lib/dryingPlanSketch";
 
 /**
@@ -256,6 +256,7 @@ export function SketchEditor({
   sketch,
   knownRoomNames,
   moisture,
+  waterClass,
   statedEquipment,
   onResolveEquipment,
   onChange,
@@ -273,6 +274,8 @@ export function SketchEditor({
   knownRoomNames: string[];
   /** The moisture layer. Separate from `sketch` on purpose — see `lib/moisture.ts`. */
   moisture: MoistureMap;
+  /** The claim's class from Claim details: the equipment panel sizes at it until a class is picked there (`sizingClass`). */
+  waterClass?: number | null;
   /** Equipment the claim already states, so a finished map can be checked against it on the spot. */
   statedEquipment?: Record<string, Partial<Record<string, number>>>;
   onResolveEquipment?: (roomName: string, equipmentType: string, adopt: number | null) => void;
@@ -379,7 +382,19 @@ export function SketchEditor({
   const [paintSurface, setPaintSurface] = useState<PaintSurface>("floor");
   /** The wall mark whose ends can be dragged. Only one at a time, or a wall fills with handles. */
   const [selectedReadingId, setSelectedReadingId] = useState<string | null>(null);
-  const [equipmentSettings, setEquipmentSettings] = useState<EquipmentSettings>(DEFAULT_EQUIPMENT_SETTINGS);
+  const [equipmentChosen, setEquipmentChosen] = useState<EquipmentSettings>(DEFAULT_EQUIPMENT_SETTINGS);
+  /**
+   * A class picked in the equipment panel; until one is, the claim's own class, or the moisture map's wet share
+   * (`sizingClass`, 2026-11-27: the panel started at Class 2 whatever the claim was).
+   */
+  const [classPicked, setClassPicked] = useState<WaterClass | null>(null);
+  const sizing = useMemo(() => sizingClass(waterClass, sketch, moisture), [waterClass, sketch, moisture]);
+  const equipmentSettings = useMemo<EquipmentSettings>(() => ({ ...equipmentChosen, waterClass: classPicked ?? sizing.waterClass }), [equipmentChosen, classPicked, sizing]);
+  const setEquipmentSettings = (next: EquipmentSettings) => {
+    if (next.waterClass !== equipmentSettings.waterClass) setClassPicked(next.waterClass);
+    setEquipmentChosen(next);
+  };
+  const classNote = classPicked !== null ? "Picked here." : sizing.from === "claim" ? "The claim's class." : sizing.from === "wet" ? `From what's marked wet: ${Math.round((sizing.share ?? 0) * 100)}% of the surfaces.` : null;
   /** The clean sketch, on demand — the same geometry with the layer simply not drawn. */
   const [showMoisture, setShowMoisture] = useState(true);
   /** The drying plan's air movers and dehumidifiers on the moisture view; toggled in the equipment panel. */
@@ -2947,6 +2962,7 @@ export function SketchEditor({
           onShowOnSketchChange={setShowEquipment}
           statedEquipment={statedEquipment}
           onSettingsChange={setEquipmentSettings}
+          classNote={classNote}
           onResolveEquipment={onResolveEquipment}
         />
       )}

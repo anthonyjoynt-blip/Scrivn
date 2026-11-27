@@ -6,7 +6,7 @@ import { applyClaimYearOfBuilding, hasSeparateContents, type ClaimInfo } from ".
 import type { SavedClaimState } from "./claimState";
 import { buildContentsScopeSection, type ContentsTM } from "./contentsTM";
 import { hasDGIGContent } from "./dgig";
-import { claimEquipment, DEFAULT_EQUIPMENT_SETTINGS } from "./equipment";
+import { claimEquipment, claimEquipmentSettings } from "./equipment";
 import { siteScopeLines } from "./buildings";
 import { type EquipmentSuggestions, normaliseRoomName, withoutResolvedSuggestions } from "./gapCheck";
 import { isDGIG } from "./insurers";
@@ -75,8 +75,14 @@ export function buildAsbestosSection(state: Pick<SavedClaimState, "asbestos" | "
  * never constructed rather than merely never matching. A claim without moisture mapping goes
  * through gap-check exactly as it did before this existed.
  */
-export function equipmentSuggestionsFor(sketch: Sketch, moisture: MoistureMap, resolvedSuggestions: string[]): EquipmentSuggestions | undefined {
-  const result = claimEquipment(sketch, moisture, DEFAULT_EQUIPMENT_SETTINGS);
+export function equipmentSuggestionsFor(
+  sketch: Sketch,
+  moisture: MoistureMap,
+  resolvedSuggestions: string[],
+  /** The claim's class from Claim details: what the dehumidifiers are sized at (`sizingClass`; always Class 2 before 2026-11-27). */
+  waterClass?: number | null,
+): EquipmentSuggestions | undefined {
+  const result = claimEquipment(sketch, moisture, claimEquipmentSettings(waterClass, sketch, moisture));
   if (result.rooms.length === 0) return undefined;
 
   const byRoom: EquipmentSuggestions = {};
@@ -122,7 +128,7 @@ export function equipmentSuggestionsFor(sketch: Sketch, moisture: MoistureMap, r
  */
 export function claimRound(
   state: Pick<SavedClaimState, "claim" | "extraction" | "answers" | "sketch" | "moisture" | "resolvedSuggestions">,
-  suggestions = equipmentSuggestionsFor(state.sketch, state.moisture, state.resolvedSuggestions),
+  suggestions = equipmentSuggestionsFor(state.sketch, state.moisture, state.resolvedSuggestions, state.claim.waterClass),
 ): ResolvedRound | null {
   return state.extraction ? resolveRound(state.claim, state.extraction, state.answers, suggestions) : null;
 }
@@ -172,7 +178,7 @@ export function withExtraction(
   scopedNotes?: string[],
 ): Pick<SavedClaimState, "extraction" | "answers" | "step" | "photos" | "resolvedSuggestions"> {
   const extractionWithYear = applyClaimYearOfBuilding(state.claim, extraction);
-  const suggestions = (resolved: string[]) => equipmentSuggestionsFor(state.sketch, state.moisture, resolved);
+  const suggestions = (resolved: string[]) => equipmentSuggestionsFor(state.sketch, state.moisture, resolved, state.claim.waterClass);
   const answered = state.extraction
     ? resolveRound(state.claim, state.extraction, state.answers ?? {}, suggestions(state.resolvedSuggestions ?? [])).extraction
     : null;

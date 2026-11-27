@@ -3,6 +3,7 @@ import {
   type AirMoverResult,
   type DehumidifierResult,
   type EquipmentSettings,
+  type RoomSurfaces,
   WALL_BASE_FEET,
   airMovers,
   dehumidifiers,
@@ -90,6 +91,8 @@ export interface DryingRoom {
   ceilingHeightFeet: number;
   /** What `airMovers` counts from, exactly as it takes it. */
   wet: AirMoverInput;
+  /** All its floor, wall and ceiling surface and the wet part, for the water class (`classFromWetShare`). */
+  surfaces?: RoomSurfaces;
 }
 
 /**
@@ -139,13 +142,16 @@ export function rectangleRoom(input: RectangleRoomInput): DryingRoom {
   const width = Math.max(0, input.widthFeet);
   const floor = length * width;
   const wallLengths = [length, width, length, width];
+  const height = Math.max(0, input.heightFeet);
   const wetWalls: WallStretch[] = [];
   let wallArea = 0;
+  let wetWallArea = 0;
   input.wetWalls.forEach((wet, wall) => {
     const run = wallLengths[wall] ?? 0;
     if (!wet || run <= 0 || !(input.wetHeightFeet > 0)) return;
     wetWalls.push({ wall, fromFeet: 0, toFeet: run });
     wallArea += run * Math.max(0, input.wetHeightFeet - WALL_BASE_FEET);
+    wetWallArea += run * Math.min(height, input.wetHeightFeet);
   });
   return {
     id: input.id,
@@ -160,11 +166,15 @@ export function rectangleRoom(input: RectangleRoomInput): DryingRoom {
     openings: [],
     wetWalls,
     floorSquareFeet: floor,
-    ceilingHeightFeet: Math.max(0, input.heightFeet),
+    ceilingHeightFeet: height,
     wet: {
       affectedFloorSquareFeet: floor * clampShare(input.wetFloorShare),
       affectedUpperSquareFeet: wallArea + floor * clampShare(input.wetCeilingShare),
       insetsAndOffsetsOver18Inches: Math.max(0, input.insetsOver18Inches),
+    },
+    surfaces: {
+      total: { floor, walls: 2 * (length + width) * height, ceiling: floor },
+      wet: { floor: floor * clampShare(input.wetFloorShare), walls: wetWallArea, ceiling: floor * clampShare(input.wetCeilingShare) },
     },
   };
 }
