@@ -108,6 +108,29 @@ async function findRooms(canvas: HTMLCanvasElement, photo: { width: number }): P
   return { rooms: found.rooms.map((r) => ({ corners: r.corners.map(at) })), swings: found.swings.map((s) => ({ hinge: at(s.hinge), tip: at(s.tip) })) };
 }
 
+/**
+ * A printed plan's read traced onto the same picture it was read from (lib/handSketchPlanTrace.ts): the walls where the
+ * plan draws them, the read giving names, numbers and sizes (2026-11-27). The read as it stands when the picture does
+ * not give a trace.
+ */
+async function tracedRead(read: HandSketchRead, photo: { url: string; width: number; height: number }): Promise<HandSketchRead> {
+  try {
+    const { tracePlan } = await import("@/lib/handSketchPlanTrace");
+    const canvas = document.createElement("canvas");
+    canvas.width = photo.width;
+    canvas.height = photo.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return read;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, photo.width, photo.height);
+    ctx.drawImage(await decodeImage(await (await fetch(photo.url)).blob()), 0, 0, photo.width, photo.height);
+    const traced = tracePlan(read, { width: photo.width, height: photo.height, data: ctx.getImageData(0, 0, photo.width, photo.height).data, channels: 4 });
+    return traced?.read ?? read;
+  } catch {
+    return read;
+  }
+}
+
 /** The review's read written back onto the trace, so going back to the photo keeps the answers. */
 function traceWithRead(trace: TraceState, read: HandSketchRead): TraceState {
   let k = 0;
@@ -310,7 +333,9 @@ export function DropASketch({
           patch(id, (p) => ({ ...p, sketch: p.trace && p.trace.rooms.length > 0 ? "check" : "failed", sketchError: why }));
           return;
         }
-        const trace = readToTrace(body.read, { width: photo.width, height: photo.height });
+        // A printed plan's walls come from its pixels; the read names the rooms and gives the numbers.
+        const read = body.read.kind === "blueprint" ? await tracedRead(body.read, photo) : body.read;
+        const trace = readToTrace(read, { width: photo.width, height: photo.height });
         if (trace.printed) {
           // A printed plan's numbers are type, not handwriting: no wall-by-wall check (twenty taps of Right on an
           // Encircle plan), straight to the plan, where a number that does not fit is still asked about.

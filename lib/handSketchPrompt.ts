@@ -36,6 +36,8 @@ STAIRS. A flight of stairs (a run of parallel tread lines, often with an arrow o
 
 NAMES. "name" is the room's name only if written in it, else "". "guess" is what the drawing suggests the room is (a tub and a toilet: bathroom; a closet off a room with a window and a door: bedroom), or ${UNKNOWN}.
 
+SIZES. A printed plan often writes a room's size in it under its name, two lengths ("12'6\" x 13'0\""). "size" is that, copied exactly as written, or "" when none is written. It is not a wall's number and not the ceiling, and it is not listed under "ignored".
+
 "kind" is "hand" for a hand drawing and "blueprint" for a printed plan. Under "ignored", list writing you read but did not use, briefly.`;
 
 export function handSketchUserMessage(width: number, height: number): string {
@@ -56,9 +58,10 @@ export const HAND_SKETCH_SCHEMA: Record<string, unknown> = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items", "stairs"],
+        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items", "stairs", "size"],
         properties: {
           name: { type: "string" },
+          size: { type: "string" },
           guess: { type: "string", enum: [...GUESSES, UNKNOWN] },
           corners: { type: "array", items: point },
           walls: { type: "array", items: { type: "object", additionalProperties: false, required: ["length"], properties: { length: { type: "string" } } } },
@@ -122,6 +125,8 @@ interface WireRoom {
   items: { kind: DrawnItemKind; label: string; wall: number; from: number; to: number; depth: number; size: string }[];
   /** Absent from answers recorded before 2026-11-27. */
   stairs?: { travel: "right" | "down" | "left" | "up" | ""; way: "up" | "down" | "" };
+  /** The size written in the room on a printed plan; absent from answers recorded before the trace (2026-11-27). */
+  size?: string;
 }
 
 export interface HandSketchWire {
@@ -180,6 +185,7 @@ export function readFromWire(wire: HandSketchWire): HandSketchRead {
           })),
         items: r.items.filter((it) => onWall(it.wall)).map((it) => ({ kind: it.kind, label: text(it.label), wall: it.wall, from: it.from, to: it.to, depth: it.depth, size: text(it.size) })),
         ...(r.stairs?.travel ? { stairs: { travel: r.stairs.travel, way: r.stairs.way || null } } : {}),
+        ...(text(r.size ?? "") ? { size: text(r.size ?? "") } : {}),
       };
     }),
   };

@@ -112,6 +112,8 @@ export interface DrawnRoom {
   items: DrawnItem[];
   /** The room is a flight of stairs (2026-11-27: printed plans' stairs were left out). */
   stairs?: DrawnStairs | null;
+  /** The room's size as written in it on a printed plan ("12'6\" x 13'0\""), or null: a check on the trace's scale. */
+  size?: string | null;
 }
 
 export interface HandSketchRead {
@@ -122,6 +124,11 @@ export interface HandSketchRead {
   rooms: DrawnRoom[];
   /** Writing read but not used: crossed out, unreadable, or not about the rooms. */
   ignored: string[];
+  /**
+   * A printed plan traced from its pixels (lib/handSketchPlanTrace.ts): the corners are where the plan draws each room's
+   * inside faces, and this many inches a pixel is the scale. Built as it stands, nothing held to a number or merged.
+   */
+  traced?: { inchesPerPixel: number };
 }
 
 /* ── Lengths as written ─────────────────────────────────────────────────────────────────────── */
@@ -382,6 +389,7 @@ export interface SolvedOutline {
  * from. The corners of all rooms are solved together, so rooms meet where they are drawn to.
  */
 export function solveOutline(read: HandSketchRead): SolvedOutline {
+  if (read.traced) return tracedOutline(read, read.traced.inchesPerPixel);
   const drawn = rotateAll(read);
   const printed = read.kind === "blueprint";
   const graph = printed ? cornerGraph(drawn, PRINTED_SAME_CORNER, true) : cornerGraph(drawn);
@@ -511,6 +519,29 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
   });
 
   return { rooms: graph.roomCorner.map((corners) => corners.map(pt)), walls, scale };
+}
+
+/**
+ * A printed plan traced from its pixels (lib/handSketchPlanTrace.ts): each room where the plan draws its inside faces,
+ * turned upright, at [scale] inches a pixel. Nothing is merged or held to a number: rooms either side of a wall stay a
+ * wall's thickness apart, and a number written along a wall is only reported against the traced length.
+ */
+function tracedOutline(read: HandSketchRead, scale: number): SolvedOutline {
+  const quarters = Math.round((read.rotate ?? 0) / 90);
+  const upright = read.rooms.map((room) => room.corners.map((p) => turned(p, quarters)));
+  const origin = (upright[0] as DrawnPoint[])[0] as DrawnPoint;
+  const rooms = upright.map((corners) => corners.map((p) => ({ x: scale * (p.x - origin.x), y: scale * (p.y - origin.y) })));
+  const walls: SolvedWall[] = [];
+  read.rooms.forEach((room, r) => {
+    const cs = rooms[r] as DrawnPoint[];
+    cs.forEach((a, i) => {
+      const b = cs[(i + 1) % cs.length] as DrawnPoint;
+      const inches = Math.hypot(b.x - a.x, b.y - a.y);
+      const written = parseLength((room.walls[i] ?? { length: null }).length);
+      walls.push({ room: r, wall: i, written, inches, source: written === null ? "closed" : Math.abs(inches - written) < 0.75 ? "written" : "written-differs" });
+    });
+  });
+  return { rooms, walls, scale };
 }
 
 /* ── Rooms, openings and fixtures ───────────────────────────────────────────────────────────── */
@@ -675,7 +706,8 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
         // An open span on a printed plan, no size on it: no wall there at all (Encircle splits one open space into
         // an Office and a Rec Room by name only), so a missing wall, seen from both rooms, not a gap in a drawn wall.
         // Left to the room across when its open stretch is the shorter (`shorterOpenAlong`).
-        if (shorterOpenAlong(r, corners[o.wall] as DrawnPoint, corners[(o.wall + 1) % drawn.corners.length] as DrawnPoint)) return;
+        // A traced plan marks each side open only where it is (lib/handSketchPlanTrace.ts), so none is left to the other room.
+        if (!read.traced && shorterOpenAlong(r, corners[o.wall] as DrawnPoint, corners[(o.wall + 1) % drawn.corners.length] as DrawnPoint)) return;
         if (!(room.missingWalls ?? []).includes(wall.wallId)) room.missingWalls = [...(room.missingWalls ?? []), wall.wallId];
         return;
       }

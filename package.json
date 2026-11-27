@@ -12,6 +12,7 @@
     "test:asbestos": "node test/asbestos/run.mjs",
     "test:gapcheck": "node test/gapcheck/run.mjs",
     "test:hand-sketch": "node test/handSketch/run.mjs",
+    "test:plan-trace": "node test/handSketch/plan.mjs",
     "test:drop-pages": "node test/dropPages/run.mjs",
     "test:version": "node test/versionWatch/run.mjs",
     "test:extraction": "node test/extraction/run.mjs",

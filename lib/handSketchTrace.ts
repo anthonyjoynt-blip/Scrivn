@@ -23,6 +23,8 @@ export interface TraceRoom {
   openings?: DrawnOpening[];
   items?: DrawnItem[];
   stairs?: DrawnStairs | null;
+  /** A printed plan's size written in the room ("12'6\" x 13'0\""), as read. */
+  size?: string | null;
 }
 
 export interface TraceState {
@@ -45,6 +47,11 @@ export interface TraceState {
    * built as one (lib/handSketch.ts solveOutline), so its kind goes through the check and back to the build.
    */
   printed?: boolean;
+  /**
+   * A printed plan traced from its pixels (lib/handSketchPlanTrace.ts): the corners are the plan's own inside faces at
+   * this scale, so the build takes them as they stand. Moving a corner moves that room at the same scale.
+   */
+  traced?: { inchesPerPixel: number };
 }
 
 export type TraceProblem = "crosses" | "tooFew" | null;
@@ -205,6 +212,7 @@ export function traceToRead(state: TraceState): HandSketchRead {
     kind: state.printed ? "blueprint" : "hand",
     rotate: state.rotate,
     ignored: [],
+    ...(state.traced ? { traced: state.traced } : {}),
     rooms: state.rooms
       .filter((r) => r.closed)
       .map((r) => ({
@@ -216,6 +224,7 @@ export function traceToRead(state: TraceState): HandSketchRead {
         openings: r.openings ?? [],
         items: r.items ?? [],
         ...(r.stairs ? { stairs: r.stairs } : {}),
+        ...(r.size ? { size: r.size } : {}),
       })),
   };
 }
@@ -227,6 +236,7 @@ export function readToTrace(read: HandSketchRead, photo: { width: number; height
     rotate: read.rotate,
     locked: true,
     ...(read.kind === "blueprint" ? { printed: true } : {}),
+    ...(read.traced ? { traced: read.traced } : {}),
     rooms: read.rooms.map((r) => ({
       corners: r.corners.map((c) => ({ x: c.x, y: c.y })),
       closed: true,
@@ -237,6 +247,7 @@ export function readToTrace(read: HandSketchRead, photo: { width: number; height
       openings: r.openings,
       items: r.items,
       ...(r.stairs ? { stairs: r.stairs } : {}),
+      ...(r.size ? { size: r.size } : {}),
     })),
   };
 }
