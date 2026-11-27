@@ -19,3 +19,4 @@ export {
 } from "@/lib/handSketchTrace";
 export { findBoxes } from "@/lib/handSketchBoxes";
 export { readFromWire, wallLengthText } from "@/lib/handSketchPrompt";
+export { doorOrientation, wallById } from "@/lib/sketch";

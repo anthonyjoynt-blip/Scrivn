@@ -360,6 +360,72 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   check(traceToRead(readToTrace(spareRead, { width: 1, height: 1 })).kind === "hand", "and a hand sketch stays a hand sketch");
 }
 
+/* ── Door swings and stairs (2026-11-27) ───────────────────────────────────────────────────────── */
+
+{
+  const { doorOrientation, wallById } = mod;
+  // A 12 x 10 room drawn upright (100 px a foot from the 12'), a door on its top wall, hinged and swinging as said.
+  const roomWith = (opening, extra = {}) => ({
+    version: 1, kind: "hand", rotate: 0, ignored: [],
+    rooms: [{ name: "Bedroom", guess: "bedroom", ceiling: null,
+      corners: [{ x: 0, y: 0 }, { x: 1200, y: 0 }, { x: 1200, y: 1000 }, { x: 0, y: 1000 }],
+      walls: [{ length: "12'" }, { length: "10'" }, { length: null }, { length: null }],
+      openings: [{ kind: "door", wall: 0, at: 0.5, size: null, orWall: null, sure: true, ...opening }], items: [], ...extra }],
+  });
+  // Where the hinge and the leaf land, in the built plan: the hinge's end of the wall, and the side the leaf sweeps.
+  const placedDoor = (read) => {
+    const b = buildFromRead(read);
+    const room = b.rooms[0];
+    const door = room.symbols.find((s) => s.type === "door");
+    const wall = wallById(room, door.wallId);
+    const o = doorOrientation(door, room);
+    const ends = [wall.start ?? wall.a ?? wall.from, wall.end ?? wall.b ?? wall.to];
+    return { o, wall, ends };
+  };
+  const plain = placedDoor(roomWith({}));
+  check(!plain.o.hingeAtEnd && !plain.o.swingReversed, "a door drawn with no hinge or swing hangs at the wall's start and opens in, as before");
+  const out = placedDoor(roomWith({ swing: "out" }));
+  check(out.o.swingReversed, "a door drawn swinging to the far side opens out of the room");
+  const startHinge = placedDoor(roomWith({ hinge: "start" }));
+  const endHinge = placedDoor(roomWith({ hinge: "end" }));
+  check(startHinge.o.hingeAtEnd !== endHinge.o.hingeAtEnd, "hinged at either end, the two come out on opposite jambs");
+  // The read's "start" is the top-left corner: whichever way Scrivn winds the wall, the hinge is at the left jamb.
+  const leftJamb = (p) => {
+    const room = buildFromRead(roomWith(p)).rooms[0];
+    const door = room.symbols.find((s) => s.type === "door");
+    const vs = room.vertices;
+    const k = vs.findIndex((v) => v.id === door.wallId);
+    const a = vs[k], b = vs[(k + 1) % vs.length];
+    const hinge = doorOrientation(door, room).hingeAtEnd ? b : a;
+    return hinge.x < Math.max(a.x, b.x);
+  };
+  check(leftJamb({ hinge: "start" }) && !leftJamb({ hinge: "end" }), "the hinge is at the jamb the read named, in the plan itself");
+  // Stairs: a room of its own, its way turned as the photo is turned upright.
+  const flight = buildFromRead({ ...roomWith({}, { name: null, guess: "stairs", stairs: { travel: "right", way: "down" } }), rotate: 90 }).rooms[0];
+  check(flight.stairs && flight.stairs.orientation === 90 && flight.stairs.direction === "down", `a flight drawn running right, in a photo turned a quarter, runs down the plan (got ${JSON.stringify(flight.stairs)})`);
+  check(flight.name === "Stairs", "and is named Stairs");
+  const guessed = buildFromRead(roomWith({}, { name: null, guess: "stairs" })).rooms[0];
+  check(guessed.stairs && guessed.stairs.direction === "up", "a flight with no arrow still becomes stairs");
+  check(buildFromRead(roomWith({})).rooms[0].stairs === null, "and a bedroom does not");
+  // Real reads with swings and stairs (11-27, paid, the owner's OK). The Encircle plan: its stairs a flight open at both
+  // ends, the Office and Rec Room one open space, the wall under the closet standing where only the flight meets the
+  // room below, each doorway once, and nothing asked.
+  const sw = fixture("encircle-swing3.model.json").read;
+  const sb = buildFromRead(sw);
+  check(sb.questions.length === 0, "the Encircle plan with swings and stairs asks nothing");
+  const flightRoom = sb.rooms.find((r) => r.stairs);
+  check(!!flightRoom && flightRoom.name === "Stairs", "its stairs are a flight of their own");
+  const office = sb.rooms.find((r) => r.name === "Office");
+  check((office.missingWalls ?? []).length === 1, "the Office is open to the Rec Room");
+  const below = sb.rooms[sw.rooms.findIndex((r) => !r.name && r.guess !== "stairs" && r.guess !== "closet")];
+  check(below && (below.missingWalls ?? []).length === 0, "the room below the flight keeps its wall: the flight's own open end is the opening");
+  const swDoors = sb.rooms.flatMap((r) => (r.symbols ?? []).filter((x) => x.type === "door"));
+  check(swDoors.length === 4 && swDoors.some((d) => d.flipX || d.flipY), `four doorways, drawn once, swinging as read (got ${swDoors.length})`);
+  // The owner's bedroom sketch: its closet door read from both rooms, drawn once.
+  const bd = buildFromRead(fixture("bedroom-swing.model.json").read);
+  check(bd.rooms.flatMap((r) => (r.symbols ?? []).filter((x) => x.type === "door")).length === 2, "a hand sketch's doorway read from both rooms is drawn once");
+}
+
 /* ── Against the tape ───────────────────────────────────────────────────────────────────────── */
 
 const tape = fixture("tape.json");

@@ -7,7 +7,7 @@
  * placed land exactly on it, so rooms drawn against each other share their corners and the build
  * joins them. And the answers to the build's questions are edits of the read, made here.
  */
-import { feetInches, parseLength, type DrawnItem, type DrawnOpening, type DrawnPoint, type DrawnRoomGuess, type HandSketchQuestion, type HandSketchRead } from "./handSketch";
+import { feetInches, parseLength, type DrawnItem, type DrawnOpening, type DrawnPoint, type DrawnRoomGuess, type DrawnStairs, type HandSketchQuestion, type HandSketchRead } from "./handSketch";
 
 export interface TraceRoom {
   /** The outline as tapped, in the photo's pixels. */
@@ -22,6 +22,7 @@ export interface TraceRoom {
   guess?: DrawnRoomGuess | null;
   openings?: DrawnOpening[];
   items?: DrawnItem[];
+  stairs?: DrawnStairs | null;
 }
 
 export interface TraceState {
@@ -214,6 +215,7 @@ export function traceToRead(state: TraceState): HandSketchRead {
         ceiling: r.ceiling,
         openings: r.openings ?? [],
         items: r.items ?? [],
+        ...(r.stairs ? { stairs: r.stairs } : {}),
       })),
   };
 }
@@ -234,6 +236,7 @@ export function readToTrace(read: HandSketchRead, photo: { width: number; height
       guess: r.guess,
       openings: r.openings,
       items: r.items,
+      ...(r.stairs ? { stairs: r.stairs } : {}),
     })),
   };
 }

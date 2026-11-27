@@ -1,0 +1,304 @@
+{
+ "model": "claude-opus-5-5",
+ "at": "2026-11-27T14:13:01.345Z",
+ "image": {
+  "width": 1200,
+  "height": 1600
+ },
+ "usage": {
+  "inputTokens": 2529,
+  "outputTokens": 2055,
+  "cacheCreationTokens": 0,
+  "cacheReadTokens": 3181
+ },
+ "usd": 0.051852199999999994,
+ "wire": {
+  "kind": "hand",
+  "rotate": 270,
+  "rooms": [
+   {
+    "name": "Bedroom",
+    "guess": "bedroom",
+    "corners": [
+     {
+      "x": 595,
+      "y": 270
+     },
+     {
+      "x": 1020,
+      "y": 268
+     },
+     {
+      "x": 1020,
+      "y": 718
+     },
+     {
+      "x": 865,
+      "y": 718
+     },
+     {
+      "x": 866,
+      "y": 895
+     },
+     {
+      "x": 632,
+      "y": 893
+     }
+    ],
+    "walls": [
+     {
+      "length": "12"
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "3"
+     },
+     {
+      "length": "3"
+     },
+     {
+      "length": "6'2"
+     },
+     {
+      "length": "18"
+     }
+    ],
+    "ceiling": "8'C",
+    "stairs": {
+     "travel": "",
+     "way": ""
+    },
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.7,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "closet door, diagonal line drawn into bedroom",
+      "hinge": "end",
+      "swing": "in"
+     },
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.05,
+      "size": "",
+      "orWall": 4,
+      "sure": true,
+      "note": "diagonal door line near bottom-left corner",
+      "hinge": "start",
+      "swing": "in"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": "",
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 865,
+      "y": 718
+     },
+     {
+      "x": 1020,
+      "y": 718
+     },
+     {
+      "x": 1020,
+      "y": 895
+     },
+     {
+      "x": 866,
+      "y": 895
+     }
+    ],
+    "walls": [
+     {
+      "length": "3"
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": ""
+     },
+     {
+      "length": "3"
+     }
+    ],
+    "ceiling": "",
+    "stairs": {
+     "travel": "",
+     "way": ""
+    },
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.7,
+      "size": "",
+      "orWall": -1,
+      "sure": true,
+      "note": "closet door swinging into bedroom",
+      "hinge": "start",
+      "swing": "out"
+     }
+    ],
+    "items": []
+   }
+  ],
+  "ignored": [
+   "Tear out base x PF",
+   "Tear out carpet & pad",
+   "clean/disinfect",
+   "manip. content",
+   "tear out drywall @ 2' x PF"
+  ]
+ },
+ "read": {
+  "version": 1,
+  "kind": "hand",
+  "rotate": 270,
+  "ignored": [
+   "Tear out base x PF",
+   "Tear out carpet & pad",
+   "clean/disinfect",
+   "manip. content",
+   "tear out drywall @ 2' x PF"
+  ],
+  "rooms": [
+   {
+    "name": "Bedroom",
+    "guess": "bedroom",
+    "corners": [
+     {
+      "x": 595,
+      "y": 270
+     },
+     {
+      "x": 1020,
+      "y": 268
+     },
+     {
+      "x": 1020,
+      "y": 718
+     },
+     {
+      "x": 865,
+      "y": 718
+     },
+     {
+      "x": 866,
+      "y": 895
+     },
+     {
+      "x": 632,
+      "y": 893
+     }
+    ],
+    "walls": [
+     {
+      "length": "12'"
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "3'"
+     },
+     {
+      "length": "3'"
+     },
+     {
+      "length": "6'2"
+     },
+     {
+      "length": "18'"
+     }
+    ],
+    "ceiling": "8'C",
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 2,
+      "at": 0.7,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "closet door, diagonal line drawn into bedroom",
+      "hinge": "end",
+      "swing": "in"
+     },
+     {
+      "kind": "door",
+      "wall": 5,
+      "at": 0.05,
+      "size": null,
+      "orWall": 4,
+      "sure": true,
+      "note": "diagonal door line near bottom-left corner",
+      "hinge": "start",
+      "swing": "in"
+     }
+    ],
+    "items": []
+   },
+   {
+    "name": null,
+    "guess": "closet",
+    "corners": [
+     {
+      "x": 865,
+      "y": 718
+     },
+     {
+      "x": 1020,
+      "y": 718
+     },
+     {
+      "x": 1020,
+      "y": 895
+     },
+     {
+      "x": 866,
+      "y": 895
+     }
+    ],
+    "walls": [
+     {
+      "length": "3'"
+     },
+     {
+      "length": null
+     },
+     {
+      "length": null
+     },
+     {
+      "length": "3'"
+     }
+    ],
+    "ceiling": null,
+    "openings": [
+     {
+      "kind": "door",
+      "wall": 0,
+      "at": 0.7,
+      "size": null,
+      "orWall": null,
+      "sure": true,
+      "note": "closet door swinging into bedroom",
+      "hinge": "start",
+      "swing": "out"
+     }
+    ],
+    "items": []
+   }
+  ]
+ }
+}

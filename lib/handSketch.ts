@@ -25,6 +25,8 @@ import {
   FIXTURE_DEFAULT_FEET,
   FIXTURE_DEFAULT_HEIGHT_FEET,
   newSketchId,
+  STAIRS_DEFAULT,
+  wallById,
   type CabinetSymbol,
   type DoorSymbol,
   type FixtureSymbol,
@@ -34,6 +36,10 @@ import {
   type WindowSymbol,
 } from "./sketch";
 import { roomFromPoints } from "./sketchWalls";
+import { doorFlips } from "./scanImport";
+
+/** A flight's way as drawn, in the degrees StairsData.orientation counts (0 right, 90 down). */
+const TRAVEL_DEG = { right: 0, down: 90, left: 180, up: 270 } as const;
 
 /* ── The read ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -57,6 +63,13 @@ export interface DrawnOpening {
   /** False when it may not be an opening at all: a wall drawn over heavily, a scribble. */
   sure: boolean;
   note?: string;
+  /**
+   * A swinging door's hinge: the end of the opening it hangs from, "start" nearer the wall's first corner, "end" nearer
+   * its second; null when not drawn (2026-11-27, the owner: doors swung the wrong way).
+   */
+  hinge?: "start" | "end" | null;
+  /** Which side the leaf swings to: "in" into this room, "out" to the far side of the wall; null when not drawn. */
+  swing?: "in" | "out" | null;
 }
 
 export type DrawnItemKind = "vanity" | "toilet" | "tub" | "shower" | "sink" | "cabinet" | "fridge" | "range" | "furnace" | "waterHeater";
@@ -76,7 +89,13 @@ export interface DrawnItem {
   size: string | null;
 }
 
-export type DrawnRoomGuess = "bedroom" | "bathroom" | "closet" | "kitchen" | "living" | "hall" | "laundry" | "utility" | "office" | "room";
+export type DrawnRoomGuess = "bedroom" | "bathroom" | "closet" | "kitchen" | "living" | "hall" | "laundry" | "utility" | "office" | "stairs" | "room";
+
+/** A flight of stairs drawn as a room: which way it runs as drawn in the photo, and whether that way is up or down. */
+export interface DrawnStairs {
+  travel: "right" | "down" | "left" | "up";
+  way: "up" | "down" | null;
+}
 
 export interface DrawnRoom {
   /** The name written in it, or null. */
@@ -91,6 +110,8 @@ export interface DrawnRoom {
   ceiling: string | null;
   openings: DrawnOpening[];
   items: DrawnItem[];
+  /** The room is a flight of stairs (2026-11-27: printed plans' stairs were left out). */
+  stairs?: DrawnStairs | null;
 }
 
 export interface HandSketchRead {
@@ -518,6 +539,7 @@ export const NAMES: Record<DrawnRoomGuess, string> = {
   laundry: "Laundry",
   utility: "Utility",
   office: "Office",
+  stairs: "Stairs",
   room: "Room",
 };
 
@@ -533,6 +555,33 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
   const printed = read.kind === "blueprint";
   const doorsAt: { room: number; x: number; y: number }[] = [];
   let windowsLeftOut = 0;
+  /*
+    The open sides a printed plan's rooms mark (an unsized "opening"), as stretches of the solved plan. Where two rooms
+    mark one side and one room's wall runs on past the other's (the room under a flight, open only where the flight
+    meets it), only the shorter stretch is made missing: Scrivn shows a missing wall from both rooms, so the longer wall
+    is open along that stretch and stands everywhere else.
+  */
+  const openSides = printed
+    ? read.rooms.flatMap((drawn, r) =>
+        drawn.openings
+          .filter((o) => o.kind === "opening" && parseSize(o.size)[0] === null)
+          .map((o) => {
+            const cs = solved.rooms[r] as DrawnPoint[];
+            return { room: r, a: cs[o.wall] as DrawnPoint, b: cs[(o.wall + 1) % cs.length] as DrawnPoint };
+          }),
+      )
+    : [];
+  /** Whether another room marks open a shorter stretch lying along [a]-[b]: that one is the open side. */
+  const shorterOpenAlong = (r: number, a: DrawnPoint, b: DrawnPoint): boolean => {
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L <= 0) return false;
+    const on = (p: DrawnPoint) => {
+      const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (L * L);
+      const off = Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / L;
+      return t > -0.02 && t < 1.02 && off < 3;
+    };
+    return openSides.some((s) => s.room !== r && on(s.a) && on(s.b) && Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) < L - 12);
+  };
 
   read.rooms.forEach((drawn, r) => {
     const corners = solved.rooms[r] as DrawnPoint[];
@@ -542,6 +591,18 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
     const room = roomFromPoints(corners, level, name);
     if (!room) return;
     room.ceilingHeightFeet = ceilingIn !== null ? ceilingIn / 12 : DEFAULT_CEILING_HEIGHT_FEET;
+    if (drawn.stairs || drawn.guess === "stairs") {
+      // A flight, as Scrivn draws one: treads, the climb's way, both ends open to the rooms they meet. Its way as drawn
+      // in the photo, turned as the photo is turned upright.
+      const travel = drawn.stairs ? TRAVEL_DEG[drawn.stairs.travel] : 0;
+      room.stairs = {
+        orientation: (((travel + read.rotate) % 360) as 0 | 90 | 180 | 270),
+        direction: drawn.stairs?.way ?? "up",
+        treadDepthFeet: STAIRS_DEFAULT.treadDepthFeet,
+        riseFeet: null,
+      };
+      room.ceilingType = "sloped";
+    }
 
     // The drawn wall i is the Scrivn wall between the same two corners, whichever way round the
     // room Scrivn winds it.
@@ -584,11 +645,14 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
       if (o.kind === "opening" && printed && w === null) {
         // An open span on a printed plan, no size on it: no wall there at all (Encircle splits one open space into
         // an Office and a Rec Room by name only), so a missing wall, seen from both rooms, not a gap in a drawn wall.
+        // Left to the room across when its open stretch is the shorter (`shorterOpenAlong`).
+        if (shorterOpenAlong(r, corners[o.wall] as DrawnPoint, corners[(o.wall + 1) % drawn.corners.length] as DrawnPoint)) return;
         if (!(room.missingWalls ?? []).includes(wall.wallId)) room.missingWalls = [...(room.missingWalls ?? []), wall.wallId];
         return;
       }
-      if (o.kind !== "window" && printed) {
-        // The same doorway read from the room on its other side: drawn once.
+      if (o.kind !== "window") {
+        // The same doorway read from the room on its other side: drawn once, on a hand sketch too (2026-11-27: the
+        // owner's bedroom closet door was read from both rooms, and would have been drawn twice).
         const a = corners[o.wall] as DrawnPoint;
         const b = corners[(o.wall + 1) % drawn.corners.length] as DrawnPoint;
         const at = { x: a.x + (b.x - a.x) * o.at, y: a.y + (b.y - a.y) * o.at };
@@ -626,8 +690,13 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
         heightFeet: 80 / 12,
         doorType: o.kind === "door" ? "swing" : o.kind,
         leaves: "single",
-        flipX: false,
-        flipY: false,
+        // Hinged where it is drawn hanging, and swinging the side its arc is drawn (Scan's rule, `doorFlips`); neither
+        // drawn, hinged at the wall's start and opening into the room, as before.
+        ...(() => {
+          const geometry = wallById(room, wall.wallId);
+          if (!geometry || (!o.hinge && !o.swing)) return { flipX: false, flipY: false };
+          return doorFlips(geometry, wall.reversed, { ...(o.hinge ? { hinge: o.hinge } : {}), ...(o.swing ? { swing: o.swing } : {}) });
+        })(),
       };
       room.symbols.push(sym as SketchSymbol);
       placed.push({ room: r, what: "Door", size: `${feetInches(width)} wide`, source: w !== null ? "written" : "standard" });

@@ -11,7 +11,7 @@ import type { DrawnItemKind, DrawnOpeningKind, DrawnRoomGuess, HandSketchRead } 
 
 const OPENING_KINDS: DrawnOpeningKind[] = ["door", "window", "opening", "bifold", "sliding", "pocket"];
 const ITEM_KINDS: DrawnItemKind[] = ["vanity", "toilet", "tub", "shower", "sink", "cabinet", "fridge", "range", "furnace", "waterHeater"];
-const GUESSES: DrawnRoomGuess[] = ["bedroom", "bathroom", "closet", "kitchen", "living", "hall", "laundry", "utility", "office", "room"];
+const GUESSES: DrawnRoomGuess[] = ["bedroom", "bathroom", "closet", "kitchen", "living", "hall", "laundry", "utility", "office", "stairs", "room"];
 const UNKNOWN = "UNKNOWN";
 
 export const HAND_SKETCH_SYSTEM = `You read photos of floor sketches drawn by restoration estimators, usually by hand on paper, and report exactly what is drawn and written, so a program can rebuild the rooms at their real size. You never estimate a size: the program does that from the numbers written on the paper. Your job is to say which lines make which walls, and which written number belongs to which wall.
@@ -26,9 +26,13 @@ OPENINGS, on the wall they are drawn on:
 - a door: a gap with a swing arc, or a short line drawn diagonally into the room from a point on a wall. When that point is at a corner, the door is on the wall the point sits on; if it could equally be the other wall at that corner, give that one as orWall (otherwise -1).
 - a window: a window drawn in the wall, ticks marking a span of wall with "window" or "w" written by it, or a written size like 5'9 x 2'9.
 - "opening" for a cased opening with no door; bifold, sliding or pocket when drawn or written so.
+- Each named area is a room of its own, as named, even where two named areas are one open space with no wall drawn between them (a printed plan splits a space so). The side two such rooms share is then an "opening" on that wall with size "", given in both rooms.
+For a swinging door, "hinge" is the end of the opening the door hangs from (where its leaf line and arc start, or the point a diagonal door line is drawn from): "start" when that end is nearer corners[wall], "end" when nearer corners[wall + 1]. "swing" is "in" when the arc or leaf is drawn on this room's side of the wall, "out" when it is drawn on the far side. Give "" for either when it is not drawn, and for anything but a swinging door.
 "at" is the centre of the opening as a fraction 0 to 1 along the wall from corners[wall]. "size" is the size written for it, exactly as written, or "". "sure" is false when it may not be an opening at all — a wall drawn over heavily or scribbled, a mark you cannot be sure of — and say what you saw in "note".
 
 ITEMS. Fixtures drawn against a wall: vanity (also a bathroom sink cabinet), toilet, tub, shower, sink, cabinet, fridge, range, furnace, waterHeater. "from" and "to" are where it starts and ends, as fractions 0 to 1 along the wall from corners[wall]; "depth" is how far it is drawn out from that wall, in pixels. "label" is the word written on it, or "". "size" only if a size is written for it, else "".
+
+STAIRS. A flight of stairs (a run of parallel tread lines, often with an arrow or UP / DN) is a room of its own, even where one end is open to the room beside it: its corners go round the flight, and its guess is "stairs". Its "stairs" gives which way the flight runs in the image as it is (the way the arrow points, or the climb UP is written along): "travel" right, down, left or up, and "way" "up" or "down" as marked, else "". For any other room, "stairs" has travel "" and way "".
 
 NAMES. "name" is the room's name only if written in it, else "". "guess" is what the drawing suggests the room is (a tub and a toilet: bathroom; a closet off a room with a window and a door: bedroom), or ${UNKNOWN}.
 
@@ -52,19 +56,25 @@ export const HAND_SKETCH_SCHEMA: Record<string, unknown> = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items"],
+        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items", "stairs"],
         properties: {
           name: { type: "string" },
           guess: { type: "string", enum: [...GUESSES, UNKNOWN] },
           corners: { type: "array", items: point },
           walls: { type: "array", items: { type: "object", additionalProperties: false, required: ["length"], properties: { length: { type: "string" } } } },
           ceiling: { type: "string" },
+          stairs: {
+            type: "object",
+            additionalProperties: false,
+            required: ["travel", "way"],
+            properties: { travel: { type: "string", enum: ["right", "down", "left", "up", ""] }, way: { type: "string", enum: ["up", "down", ""] } },
+          },
           openings: {
             type: "array",
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["kind", "wall", "at", "size", "orWall", "sure", "note"],
+              required: ["kind", "wall", "at", "size", "orWall", "sure", "note", "hinge", "swing"],
               properties: {
                 kind: { type: "string", enum: OPENING_KINDS },
                 wall: { type: "integer" },
@@ -73,6 +83,8 @@ export const HAND_SKETCH_SCHEMA: Record<string, unknown> = {
                 orWall: { type: "integer" },
                 sure: { type: "boolean" },
                 note: { type: "string" },
+                hinge: { type: "string", enum: ["start", "end", ""] },
+                swing: { type: "string", enum: ["in", "out", ""] },
               },
             },
           },
@@ -106,8 +118,10 @@ interface WireRoom {
   corners: { x: number; y: number }[];
   walls: { length: string }[];
   ceiling: string;
-  openings: { kind: DrawnOpeningKind; wall: number; at: number; size: string; orWall: number; sure: boolean; note: string }[];
+  openings: { kind: DrawnOpeningKind; wall: number; at: number; size: string; orWall: number; sure: boolean; note: string; hinge?: "start" | "end" | ""; swing?: "in" | "out" | "" }[];
   items: { kind: DrawnItemKind; label: string; wall: number; from: number; to: number; depth: number; size: string }[];
+  /** Absent from answers recorded before 2026-11-27. */
+  stairs?: { travel: "right" | "down" | "left" | "up" | ""; way: "up" | "down" | "" };
 }
 
 export interface HandSketchWire {
@@ -153,8 +167,19 @@ export function readFromWire(wire: HandSketchWire): HandSketchRead {
         ceiling: wallLengthText(r.ceiling),
         openings: r.openings
           .filter((o) => onWall(o.wall))
-          .map((o) => ({ kind: o.kind, wall: o.wall, at: o.at, size: text(o.size), orWall: onWall(o.orWall) && o.orWall !== o.wall ? o.orWall : null, sure: o.sure, ...(text(o.note) ? { note: o.note } : {}) })),
+          .map((o) => ({
+            kind: o.kind,
+            wall: o.wall,
+            at: o.at,
+            size: text(o.size),
+            orWall: onWall(o.orWall) && o.orWall !== o.wall ? o.orWall : null,
+            sure: o.sure,
+            ...(text(o.note) ? { note: o.note } : {}),
+            ...(o.hinge ? { hinge: o.hinge } : {}),
+            ...(o.swing ? { swing: o.swing } : {}),
+          })),
         items: r.items.filter((it) => onWall(it.wall)).map((it) => ({ kind: it.kind, label: text(it.label), wall: it.wall, from: it.from, to: it.to, depth: it.depth, size: text(it.size) })),
+        ...(r.stairs?.travel ? { stairs: { travel: r.stairs.travel, way: r.stairs.way || null } } : {}),
       };
     }),
   };
