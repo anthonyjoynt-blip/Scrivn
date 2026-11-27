@@ -200,15 +200,46 @@ export function outlineOf(mask: Uint8Array, w: number, h: number, minStep: numbe
   // short edges where two walls meet (a corner a pixel or two off, a door's stop) are that corner.
   const sameWay = (e: Edge, f: Edge) => (e.b.x - e.a.x) * (f.b.x - f.a.x) + (e.b.y - e.a.y) * (f.b.y - f.a.y) > 0;
   const joined = (e: Edge, f: Edge): Edge => ({ cls: e.cls, v: e.len >= f.len ? e.v : f.v, a: e.a, b: f.b, len: e.len + f.len });
+  // How far apart two parallel walls' lines are, in pixels across them (a slope's across value counts √2 a pixel), and
+  // how far is still one wall: a slope's stepped pixels wobble a little more.
+  const apart = (e: Edge, f: Edge) => Math.abs(e.v - f.v) * (e.cls >= 2 ? Math.SQRT1_2 : 1);
+  const oneWall = (e: Edge, f: Edge) => apart(e, f) <= (e.cls >= 2 ? 1.5 : 1) * minStep;
   for (let guard = 0; guard < 200 && edges.length > 3; guard++) {
     const n = edges.length;
     let next: Edge[] | null = null;
     for (let k = 0; k < n && !next; k++) {
       const e = edges[k] as Edge;
       const f = edges[(k + 1) % n] as Edge;
-      if (e.cls >= 0 && e.cls === f.cls && sameWay(e, f) && Math.abs(e.v - f.v) <= minStep) {
+      if (e.cls >= 0 && e.cls === f.cls && sameWay(e, f) && oneWall(e, f)) {
         next = edges.map((x, i) => (i === k ? joined(e, f) : x)).filter((_, i) => i !== (k + 1) % n);
       }
+    }
+    // A strip of floor folded back along a wall (squeezed between a door's leaf and the wall): a side running back the
+    // way its neighbour-but-one came, a few pixels from it, with a short step between. The shorter of the two goes.
+    for (let k = 0; k < n && !next; k++) {
+      const e1 = edges[k] as Edge;
+      const e2 = edges[(k + 1) % n] as Edge;
+      const e3 = edges[(k + 2) % n] as Edge;
+      if (e1.cls < 0 || e1.cls !== e3.cls || sameWay(e1, e3) || e2.len > shortLen) continue;
+      if (apart(e1, e3) > 2 * minStep) continue;
+      const gone = e1.len <= e3.len ? k : (k + 2) % n;
+      if ((edges[gone] as Edge).len > 3 * shortLen) continue;
+      next = edges.filter((_, i) => i !== gone && i !== (k + 1) % n);
+    }
+    // A notch of a few tiny edges between two pieces of one wall on one line (hatching touching an angled wall, a JPEG's
+    // step): the pieces are one wall, whatever their length.
+    const tiny = 1.6 * minStep;
+    for (let k = 0; k < n && !next; k++) {
+      const A = edges[k] as Edge;
+      if (A.cls < 0 || A.len <= tiny) continue;
+      let m = 1;
+      let run = 0;
+      while (m < n && (edges[(k + m) % n] as Edge).len <= tiny) run += (edges[(k + m++) % n] as Edge).len;
+      if (m === 1 || m >= n - 1 || run > 3 * minStep) continue;
+      const B = edges[(k + m) % n] as Edge;
+      if (B.cls !== A.cls || !sameWay(A, B) || !oneWall(A, B)) continue;
+      const drop = new Set(Array.from({ length: m }, (_, i) => (k + 1 + i) % n));
+      next = edges.map((x, i) => (i === k ? joined(A, B) : x)).filter((_, i) => !drop.has(i));
     }
     for (let k = 0; k < n && !next; k++) {
       const A = edges[k] as Edge;
@@ -221,7 +252,7 @@ export function outlineOf(mask: Uint8Array, w: number, h: number, minStep: numbe
       if (B.cls < 0) continue;
       const drop = new Set(Array.from({ length: m - 1 }, (_, i) => (k + 1 + i) % n));
       if (A.cls === B.cls) {
-        if (!sameWay(A, B) || Math.abs(A.v - B.v) > minStep) continue;
+        if (!sameWay(A, B) || !oneWall(A, B)) continue;
         drop.add((k + m) % n);
         next = edges.map((x, i) => (i === k ? joined(A, B) : x)).filter((_, i) => !drop.has(i));
       } else {
@@ -234,13 +265,44 @@ export function outlineOf(mask: Uint8Array, w: number, h: number, minStep: numbe
     if (!next) break;
     edges = next;
   }
-  // Corners: where each wall meets the next.
-  const out: P[] = [];
-  for (let k = 0; k < edges.length; k++) {
-    const e = edges[k] as Edge;
-    const f = edges[(k + 1) % edges.length] as Edge;
-    const m = e.cls >= 0 && f.cls >= 0 ? meet(e.cls, e.v, f.cls, f.v) : null;
-    out.push(m ?? { x: (e.b.x + f.a.x) / 2, y: (e.b.y + f.a.y) / 2 });
+  // Corners: where each wall meets the next. A short side whose two corners come out the wrong way round (its
+  // neighbours' lines cross before it starts: a door's stop folded back) is no side; its neighbours meet instead.
+  const cornersOf = (es: Edge[]): P[] =>
+    es.map((e, k) => {
+      const f = es[(k + 1) % es.length] as Edge;
+      const m = e.cls >= 0 && f.cls >= 0 ? meet(e.cls, e.v, f.cls, f.v) : null;
+      return m ?? { x: (e.b.x + f.a.x) / 2, y: (e.b.y + f.a.y) / 2 };
+    });
+  let out = cornersOf(edges);
+  for (let guard = 0; guard < 50 && edges.length > 3; guard++) {
+    const n = edges.length;
+    let worst = -1;
+    for (let k = 0; k < n; k++) {
+      const e = edges[k] as Edge;
+      const from = out[(k - 1 + n) % n] as P;
+      const to = out[k] as P;
+      const along = (to.x - from.x) * (e.b.x - e.a.x) + (to.y - from.y) * (e.b.y - e.a.y);
+      if (along < 0 && e.len < shortLen && (worst < 0 || e.len < (edges[worst] as Edge).len)) worst = k;
+    }
+    if (worst < 0) break;
+    edges = edges.filter((_, i) => i !== worst);
+    out = cornersOf(edges);
+  }
+  // No corner twice in a row, and none where the outline runs straight on (a side of no length left between two in line).
+  for (let changed = true; changed && out.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < out.length && out.length > 3; i++) {
+      const a = out[(i - 1 + out.length) % out.length] as P;
+      const p = out[i] as P;
+      const b = out[(i + 1) % out.length] as P;
+      const same = Math.hypot(p.x - a.x, p.y - a.y) < 0.5;
+      const straight = Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) < 0.5 * Math.hypot(b.x - a.x, b.y - a.y) && (p.x - a.x) * (b.x - p.x) + (p.y - a.y) * (b.y - p.y) >= 0;
+      if (same || straight) {
+        out.splice(i, 1);
+        changed = true;
+        i--;
+      }
+    }
   }
   return out.length >= 3 ? out : null;
 }
@@ -516,7 +578,7 @@ export function tracePlan(read: HandSketchRead, img: PlanImage): PlanTrace | nul
 
   // Each room's pixels.
   const owner = new Int32Array(w * h).fill(-1);
-  const extra: string[] = [];
+  const extra: ("closet" | "room")[] = [];
   for (const [root, roomSet] of groups) {
     const rooms = [...roomSet];
     const list = groupPixels.get(root) ?? [];
@@ -530,9 +592,8 @@ export function tracePlan(read: HandSketchRead, img: PlanImage): PlanTrace | nul
       const sqft = (list.length * scale * scale) / 144;
       if (sqft < 4) continue;
       const id = read.rooms.length + extra.length;
-      const base = sqft <= 40 ? "Closet" : "Room";
-      const same = extra.filter((x) => x.startsWith(base)).length;
-      extra.push(same ? `${base} ${same + 1}` : base);
+      // Unnamed: the build names it from this guess, numbered among the plan's other closets ("Closet 2").
+      extra.push(sqft <= 40 ? "closet" : "room");
       for (const p of list) owner[p] = id;
       continue;
     }
@@ -675,10 +736,11 @@ export function tracePlan(read: HandSketchRead, img: PlanImage): PlanTrace | nul
         items.push({ ...it, wall: j, from, to });
       }
     }
-    const name = drawn ? drawn.name : (extra[r - read.rooms.length] as string);
+    const name = drawn ? drawn.name : null;
+    const guess = drawn ? drawn.guess : (extra[r - read.rooms.length] as "closet" | "room");
     rooms.push({
       name,
-      guess: drawn ? drawn.guess : "closet",
+      guess,
       corners: corners.map((c) => ({ x: Math.round(c.x * 100) / 100, y: Math.round(c.y * 100) / 100 })),
       walls,
       ceiling: drawn ? drawn.ceiling : null,
@@ -688,7 +750,7 @@ export function tracePlan(read: HandSketchRead, img: PlanImage): PlanTrace | nul
       ...(drawn?.size ? { size: drawn.size } : {}),
     });
     const e = extent(corners);
-    sizes.push({ room: rooms.length - 1, name: name ?? "Room", width: e.w * scale, depth: e.h * scale, written: drawn ? writtenRoomSize(drawn, ignored) : null });
+    sizes.push({ room: rooms.length - 1, name: name ?? (guess === "closet" ? "Closet" : "Room"), width: e.w * scale, depth: e.h * scale, written: drawn ? writtenRoomSize(drawn, ignored) : null });
   }
 
   return { read: { ...read, rooms, traced: { inchesPerPixel: scale } }, inchesPerPixel: scale, sizes, notes };
@@ -735,6 +797,21 @@ function overlapShare(a: P[], b: P[], w: number, h: number): number {
   });
   const union = seen.size + onlyB;
   return union ? both / union : 0;
+}
+
+/** The extent of [poly]: its least and greatest x and y. */
+function extentOfPoly(poly: P[]): { x0: number; x1: number; y0: number; y1: number } {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (const p of poly) {
+    if (p.x < x0) x0 = p.x;
+    if (p.x > x1) x1 = p.x;
+    if (p.y < y0) y0 = p.y;
+    if (p.y > y1) y1 = p.y;
+  }
+  return { x0, x1, y0, y1 };
 }
 
 /** Whether [q] is inside [poly] (even-odd). */
@@ -987,15 +1064,36 @@ function splitGroup(
       if (both >= 0.5 * k) divs.push({ room: r, edge: i, cls, v: (acrossOf(cls, a) + acrossOf(cls, b)) / 2 });
     });
   }
-  // Edges on one line (within a wall's thickness) are one dividing line.
+  // Edges on one line (within a wall's thickness) that meet or overlap along it are one dividing line: two rooms' shared
+  // side, read once from each. Edges on the same line further apart are separate openings (a hall's side and a kitchen's,
+  // a wall between them), and move separately (2026-11-27: Hall 1's top dragged the Kitchen/Hall 2 side up 10").
+  const alongOf = (cls: number, p: P) => (cls === 0 ? p.x : cls === 1 ? p.y : cls === 2 ? p.x + p.y : p.x - p.y);
+  const spanOf = (d: DivEdge): [number, number] => {
+    const cs = (read.rooms[d.room] as DrawnRoom).corners;
+    const a = alongOf(d.cls, cs[d.edge] as P);
+    const b = alongOf(d.cls, cs[(d.edge + 1) % cs.length] as P);
+    return a <= b ? [a, b] : [b, a];
+  };
+  const joinOf = divs.map((_, i) => i);
+  const top = (i: number): number => (joinOf[i] === i ? i : (joinOf[i] = top(joinOf[i] as number)));
+  divs.forEach((d, i) =>
+    divs.forEach((e, j) => {
+      if (j <= i || d.cls !== e.cls) return;
+      const k = d.cls >= 2 ? Math.SQRT2 : 1;
+      if (Math.abs(d.v - e.v) > 0.8 * t * k) return;
+      const [a0, a1] = spanOf(d);
+      const [b0, b1] = spanOf(e);
+      if (a0 <= b1 + 1.5 * t * k && b0 <= a1 + 1.5 * t * k) joinOf[top(j)] = top(i);
+    }),
+  );
   const clusters: { cls: number; v: number; members: DivEdge[] }[] = [];
-  for (const d of [...divs].sort((p, q) => p.cls - q.cls || p.v - q.v)) {
-    const c = clusters.find((k) => k.cls === d.cls && Math.abs(k.v - d.v) <= 0.8 * t * (d.cls >= 2 ? Math.SQRT2 : 1));
-    if (c) {
-      c.members.push(d);
-      c.v = c.members.reduce((s, m) => s + m.v, 0) / c.members.length;
-    } else clusters.push({ cls: d.cls, v: d.v, members: [d] });
-  }
+  const byTop = new Map<number, DivEdge[]>();
+  divs.forEach((d, i) => {
+    const key = top(i);
+    if (!byTop.has(key)) byTop.set(key, []);
+    (byTop.get(key) as DivEdge[]).push(d);
+  });
+  for (const members of byTop.values()) clusters.push({ cls: (members[0] as DivEdge).cls, v: members.reduce((s, m) => s + m.v, 0) / members.length, members });
 
   // 2. Onto the plan's wall lines.
   const sized = rooms.map((r) => ({ r, size: writtenRoomSize(read.rooms[r] as DrawnRoom, ignored) })).filter((x) => x.size !== null) as { r: number; size: [number, number] }[];
@@ -1031,6 +1129,7 @@ function splitGroup(
     return m;
   };
   // The extent of each sized room's floor, as its straightened outline over this space holds it.
+  const layered = new Uint8Array(w * h);
   const sizeCost = (only: Set<number>): number => {
     const polys = straightened(read, rooms, movedMap());
     let cost = 0;
@@ -1053,7 +1152,28 @@ function splitGroup(
       // Capped: a room whose written size is not its extent (an L-shaped bedroom) does not drag lines about.
       cost += Math.min(48, sizeError({ w: x1 - x0 + 1, h: y1 - y0 + 1 }, size, scale));
     }
-    return cost;
+    // A line moved into another room's floor (outlines laying over each other) costs 2 ft a square foot: a written size
+    // that is not the room's extent (a hall's L-shape) must not drag a line into the kitchen beside it.
+    const seen: number[] = [];
+    let over = 0;
+    // Only rooms reaching the moved rooms' extent can be laid over by them.
+    const boxOf = (poly: P[]) => ({ ...extentOfPoly(poly) });
+    const moved = [...only].map((r) => boxOf(polys.get(r) as P[]));
+    const reaches = (r: number) => {
+      const b = boxOf(polys.get(r) as P[]);
+      return moved.some((m) => b.x0 <= m.x1 && m.x0 <= b.x1 && b.y0 <= m.y1 && m.y0 <= b.y1);
+    };
+    for (const r of rooms)
+      if (only.has(r) || reaches(r))
+        fillPolygon(polys.get(r) as P[], w, h, (p) => {
+        if (!inGroup(p)) return;
+        const n = (layered[p] as number) + 1;
+        layered[p] = n;
+        if (n === 1) seen.push(p);
+        else if (n === 2) over++;
+      });
+    for (const p of seen) layered[p] = 0;
+    return cost + ((over * scale * scale) / 144) * 24;
   };
   const near = 24 / scale; // a dividing line snaps to a wall line within 2 ft
   const far = 8 * 12 / scale; // and moves for written sizes up to 8 ft
@@ -1070,7 +1190,9 @@ function splitGroup(
       let changed = false;
       clusters.forEach((c, k) => {
         const touched = new Set(c.members.map((d) => d.room));
-        const cands = [...ownFaces, ...lines].filter((l) => l.cls === c.cls && Math.abs(l.v - c.v) <= far * (c.cls >= 2 ? Math.SQRT2 : 1));
+        const cands = [...ownFaces, ...lines]
+          .filter((l) => l.cls === c.cls && Math.abs(l.v - c.v) <= far * (c.cls >= 2 ? Math.SQRT2 : 1))
+          .filter((l, i, all) => all.findIndex((m) => Math.abs(m.v - l.v) < 0.75) === i);
         if (!cands.length || ![...touched].some((r) => sized.some((s) => s.r === r))) return;
         // Rooms on either side of a line are those whose edges are on it.
         const was = pos[k] as number;

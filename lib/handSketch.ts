@@ -603,6 +603,12 @@ export const NAMES: Record<DrawnRoomGuess, string> = {
   room: "Room",
 };
 
+/**
+ * A printed plan's code for a space rather than a name: a letter or two, a dash, a number ("U-1", "U-2" on a CubiCasa
+ * closet). Such a room is named as an unnamed one is, from what it was taken for (2026-11-27).
+ */
+export const PLAN_CODE = /^[A-Za-z]{1,2}\s*[-–]\s*\d{1,3}$/;
+
 /** The drawing as Scrivn rooms on [level], with what was placed from what, and what to ask. */
 export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild {
   const solved = solveOutline(read);
@@ -643,10 +649,20 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
     return openSides.some((s) => s.room !== r && on(s.a) && on(s.b) && Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) < L - 12);
   };
 
+  // On a printed plan a room named from its guess (no name written, or only a plan code) is numbered when the name is
+  // taken already: "Closet", "Closet 2".
+  const codeOnly = (n: string | null | undefined) => printed && !!n?.trim() && PLAN_CODE.test(n.trim());
+  const namesUsed = new Set(read.rooms.map((d) => d.name?.trim()).filter((n): n is string => !!n && !codeOnly(n)));
   read.rooms.forEach((drawn, r) => {
     const corners = solved.rooms[r] as DrawnPoint[];
     const ceilingIn = parseLength(drawn.ceiling);
-    const name = drawn.name?.trim() || (drawn.guess ? NAMES[drawn.guess] : "Room");
+    const written = codeOnly(drawn.name) ? null : drawn.name?.trim() || null;
+    let name = written || (drawn.guess ? NAMES[drawn.guess] : "Room");
+    if (printed && !written) {
+      const base = name;
+      for (let k = 2; namesUsed.has(name); k++) name = `${base} ${k}`;
+      namesUsed.add(name);
+    }
     if (!drawn.name?.trim() && !printed) questions.push({ kind: "roomName", room: r, guess: drawn.guess });
     const room = roomFromPoints(corners, level, name);
     if (!room) return;

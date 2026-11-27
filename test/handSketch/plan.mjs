@@ -219,41 +219,58 @@ if (!existsSync(join(samples, "bigplan.jpg"))) {
     return dark / edge;
   };
 
-  {
-    const { t, img } = await onPlan("bigplan.jpg", "bigplan.model.json");
-    check(t !== null, "the big plan is traced");
-    if (t) {
-      const b = m.buildFromRead(t.read);
-      check(t.notes.length === 0, `every room of the big plan traced (${t.notes.join(" ")})`);
-      check(b.questions.length === 0, "nothing asked");
-      check(m.overlapSquareFeet(b.rooms) === 0, `no rooms over each other (${m.overlapSquareFeet(b.rooms).toFixed(1)} sq ft)`);
-      const along = onWalls(t, img);
-      check(along >= 0.97, `the rooms' walls sit on the plan's own wall lines (${(100 * along).toFixed(1)}% of their length)`);
-      const get = (name) => t.read.rooms.find((x) => x.name === name);
-      const bed = extentOf(get("Bedroom").corners);
-      const primary = extentOf(get("Primary bedroom").corners);
-      // The primary bedroom's side facing the bedroom: its plumb side nearest the bedroom's right side.
-      const pc = get("Primary bedroom").corners;
-      const sides = pc.map((a, i) => [a, pc[(i + 1) % pc.length]]).filter(([a, b]) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) > 50);
-      const facing = sides.reduce((best, [a]) => (Math.abs(a.x - bed.x1) < Math.abs(best - bed.x1) ? a.x : best), Infinity);
-      const between = (facing - bed.x1) * t.inchesPerPixel;
-      check(between > 3 && between < 8, `the wall between the bedroom and the primary bedroom is there (${between.toFixed(1)}" between them)`);
-      const hall1 = get("Hall 1");
-      check(!!hall1 && hall1.openings.filter((o) => o.kind === "door").length >= 2, "the hall to the front door is its own room, with its doors");
-      const hall1Box = extentOf(hall1.corners);
-      check(primary.x0 > hall1Box.x1 - 1 || primary.y1 < hall1Box.y0, "the primary bedroom does not take in the front hall");
-      for (const s of t.sizes) {
-        if (!s.written) continue;
-        const [a, c] = s.written;
-        const off = Math.min(Math.max(Math.abs(a - s.width), Math.abs(c - s.depth)), Math.max(Math.abs(a - s.depth), Math.abs(c - s.width)));
-        // The two L-shaped rooms' written sizes are not their extent (Hall 1, Primary bedroom): reported, not checked.
-        if (s.name === "Hall 1" || s.name === "Primary bedroom") {
-          console.log(`  (${s.name}: traced ${ft(s.width)} x ${ft(s.depth)}, written ${ft(a)} x ${ft(c)}: not a plain rectangle)`);
-          continue;
-        }
-        check(off <= 3, `${s.name} is within 3" of its written ${ft(a)} x ${ft(c)} (${ft(s.width)} x ${ft(s.depth)}, ${off.toFixed(1)}" off)`);
-      }
+  // The big plan, twice: the read saved when it was first tried, and a fresh read (11-27) that gives each room its
+  // written size and names the closets by the plan's codes (U-1, U-2).
+  for (const model of ["bigplan.model.json", "bigplan-live.model.json"]) {
+    if (!existsSync(join(samples, model))) {
+      console.log(`  (${model} not here; skipped)`);
+      continue;
     }
+    console.log(`  ${model}:`);
+    const { read, t, img } = await onPlan("bigplan.jpg", model);
+    check(t !== null, `${model}: the big plan is traced`);
+    if (!t) continue;
+    const b = m.buildFromRead(t.read);
+    check(t.notes.length === 0, `${model}: every room traced (${t.notes.join(" ")})`);
+    check(b.questions.length === 0, `${model}: nothing asked`);
+    check(m.overlapSquareFeet(b.rooms) === 0, `${model}: no rooms over each other (${m.overlapSquareFeet(b.rooms).toFixed(1)} sq ft)`);
+    const along = onWalls(t, img);
+    check(along >= 0.97, `${model}: the rooms' walls sit on the plan's own wall lines (${(100 * along).toFixed(1)}% of their length)`);
+    const get = (name) => t.read.rooms.find((x) => x.name === name);
+    const bed = extentOf(get("Bedroom").corners);
+    const primary = extentOf(get("Primary bedroom").corners);
+    // The primary bedroom's side facing the bedroom: its plumb side nearest the bedroom's right side.
+    const pc = get("Primary bedroom").corners;
+    const sides = pc.map((a, i) => [a, pc[(i + 1) % pc.length]]).filter(([a, b]) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) > 50);
+    const facing = sides.reduce((best, [a]) => (Math.abs(a.x - bed.x1) < Math.abs(best - bed.x1) ? a.x : best), Infinity);
+    const between = (facing - bed.x1) * t.inchesPerPixel;
+    check(between > 3 && between < 8, `${model}: the wall between the bedroom and the primary bedroom is there (${between.toFixed(1)}" between them)`);
+    const hall1 = get("Hall 1");
+    check(!!hall1 && hall1.openings.filter((o) => o.kind === "door").length >= 2, `${model}: the hall to the front door is its own room, with its doors`);
+    const hall1Box = extentOf(hall1.corners);
+    check(primary.x0 > hall1Box.x1 - 1 || primary.y1 < hall1Box.y0, `${model}: the primary bedroom does not take in the front hall`);
+    for (const s of t.sizes) {
+      if (!s.written) continue;
+      const [a, c] = s.written;
+      const off = Math.min(Math.max(Math.abs(a - s.width), Math.abs(c - s.depth)), Math.max(Math.abs(a - s.depth), Math.abs(c - s.width)));
+      // The two L-shaped rooms' written sizes are not their extent (Hall 1, Primary bedroom): reported, not checked.
+      if (s.name === "Hall 1" || s.name === "Primary bedroom") {
+        console.log(`    (${s.name}: traced ${ft(s.width)} x ${ft(s.depth)}, written ${ft(a)} x ${ft(c)}: not a plain rectangle)`);
+        continue;
+      }
+      check(off <= 3, `${model}: ${s.name} is within 3" of its written ${ft(a)} x ${ft(c)} (${ft(s.width)} x ${ft(s.depth)}, ${off.toFixed(1)}" off)`);
+    }
+    // The kitchen's side open to Hall 2 lies on the line of the kitchen's own wall beside it: no notch along its bottom.
+    const kc = get("Kitchen").corners;
+    const kBox = extentOf(kc);
+    const lowSides = kc.map((a, i) => [a, kc[(i + 1) % kc.length]]).filter(([a, b]) => Math.abs(a.y - b.y) < 1 && a.y > kBox.y0 + 0.75 * (kBox.y1 - kBox.y0));
+    check(lowSides.length >= 1 && lowSides.every(([a]) => Math.abs(a.y - kBox.y1) <= 2), `${model}: the kitchen's bottom is one straight line (${lowSides.map(([a]) => a.y.toFixed(0)).join(", ")})`);
+    // Names: the plan's codes (U-1, U-2) become closets, numbered; the written names stay as written.
+    const built = b.rooms.map((r) => r.name);
+    check(!built.some((n) => /^[A-Za-z]{1,2}\s*-\s*\d+$/.test(n)), `${model}: no room is left named by a plan code (${built.join(", ")})`);
+    check(built.includes("Closet") && built.includes("Closet 2") && new Set(built).size === built.length, `${model}: the closets are Closet, Closet 2 and so on, every name once`);
+    const realNames = read.rooms.map((r) => r.name).filter((n) => n && !/^[A-Za-z]{1,2}\s*-\s*\d+$/.test(n));
+    check(realNames.every((n) => built.includes(n)), `${model}: the written names are kept as written`);
   }
   {
     const { t, img } = await onPlan("encircle.jpg", "encircle.model.json");
