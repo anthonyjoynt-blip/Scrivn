@@ -174,6 +174,11 @@ export function Review({
         ) : (
           <p className={styles.note}>Nothing left to ask. Check the sizes, then make the PDF or add it to a claim.</p>
         )}
+        {build.notes.map((n) => (
+          <p key={n} className={styles.note}>
+            {n}
+          </p>
+        ))}
 
         <table className={styles.rooms}>
           <thead>

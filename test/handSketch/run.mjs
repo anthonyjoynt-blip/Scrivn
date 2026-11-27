@@ -301,19 +301,18 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
   const enc = fixture("encircle.model.json").read;
   check(enc.kind === "blueprint", "the Encircle plan is read as a printed plan");
   const e = buildFromRead(enc);
-  const ek = kinds(e);
-  check(e.questions.length <= 8 && !ek.tapeWall && (ek.wallDiffers ?? 0) <= 2, `the Encircle plan asks a handful, none to tape a wall (got ${JSON.stringify(ek)})`);
+  // A printed plan is traced, not asked about (the owner, 11-27: "the questions are ridiculous and shouldnt be needed").
+  check(e.questions.length === 0, `the Encircle plan asks nothing (got ${JSON.stringify(kinds(e))})`);
   const byName = (b, read, name) => read.rooms.findIndex((r) => r.name === name);
   const ew = (name, i) => e.walls.find((w) => w.room === byName(e, enc, name) && w.wall === i);
-  for (const [name, i, inches] of [["Office", 0, 187], ["Office", 1, 133], ["Rec Room", 8, 320], ["Furnace Room", 0, 113], ["Furnace Room", 1, 200], ["Furnace Room", 2, 107]]) {
+  // Each room's inside numbers, on shared wall lines: within a wall's thickness of what is written, both sides of one wall.
+  for (const [name, i, inches] of [["Office", 0, 187], ["Office", 1, 133], ["Office", 4, 115], ["Rec Room", 0, 115], ["Rec Room", 8, 320], ["Furnace Room", 0, 113], ["Furnace Room", 1, 200], ["Furnace Room", 2, 107]]) {
     const w = ew(name, i);
-    check(w && w.source === "written" && near(w.inches, inches, 0.5), `${name}'s ${feetInches(inches)} stands (got ${w && feetInches(w.inches)}, ${w && w.source})`);
+    check(w && near(w.inches, inches, 6), `${name}'s ${feetInches(inches)} comes out within a wall's thickness (got ${w && feetInches(w.inches)})`);
   }
-  // 9'7" on the Rec Room side of the Furnace Room's top wall, 9'5" inside it: both stand.
-  check(ew("Office", 4).source === "written" && ew("Furnace Room", 0).source === "written", "a wall's two numbers, one each side, both stand");
   // Rooms laid over each other (square feet inside two rooms at once, sampled every 2"): on the live build of
   // 2026-11-27 the Rec Room lay over a strip of the Office and the Furnace Room, as the closet's 3'6" was held on
-  // the whole 7'7" run of wall beside it. Inches of shared wall line are all that is left.
+  // the whole 7'7" run of wall beside it.
   const overlapSqFt = (b) => {
     const polys = b.rooms.map((r) => r.vertices);
     const xs = polys.flat().map((p) => p.x), ys = polys.flat().map((p) => p.y);
@@ -323,19 +322,30 @@ check(openQuestions(buildFromRead(rough).questions, roughDismissed).filter((q) =
     return (n * 4) / 144;
   };
   const encOver = overlapSqFt(e);
-  check(encOver < 5, `the Encircle rooms sit side by side, not over each other (${encOver.toFixed(1)} sq ft shared; 43 on the build of 11-27)`);
+  check(encOver < 1, `the Encircle rooms share their walls, none laid over another (${encOver.toFixed(1)} sq ft shared; 43 on the build of 11-27)`);
+  // The Office and Rec Room tops on one line, not stepped (the owner's phone test, 11-27).
+  const tops = ["Office", "Rec Room"].map((n) => Math.min(...e.rooms[byName(e, enc, n)].vertices.map((v) => v.y)));
+  check(Math.abs(tops[0] - tops[1]) < 0.5, `the Office and Rec Room tops are one wall line (${tops.map((t) => t.toFixed(1)).join(", ")})`);
   const recRoom = byName(e, enc, "Rec Room");
   const under = enc.rooms.findIndex((r) => !r.name && r.walls[2]?.length === "6'10\"");
   const w7 = e.walls.find((w) => w.room === recRoom && w.wall === 7);
   const u0 = e.walls.find((w) => w.room === under && w.wall === 0);
-  check(w7.source === "written-differs" && w7.inches > 80, `the closet's 3'6" is not held on the Rec Room's whole 7'+ run (got ${feetInches(w7.inches)}, ${w7.source})`);
-  check(u0.source === "written-differs" && near(u0.inches, 82, 3), `and the room under the stairs is its written 6'10", not squeezed to 3'8" (got ${feetInches(u0.inches)})`);
-  check(e.questions.filter((q) => q.kind === "wallDiffers").length === 2, "the two misplaced numbers are asked about");
+  check(w7.inches > 80, `the closet's 3'6" is not held on the Rec Room's whole 7'+ run (got ${feetInches(w7.inches)})`);
+  check(near(u0.inches, 82, 3), `and the room under the stairs is its written 6'10", not squeezed to 3'8" (got ${feetInches(u0.inches)})`);
+  // One door per doorway: the reader gives a door between two rooms in both (the owner saw them doubled).
+  const doors = e.rooms.flatMap((r) => (r.symbols ?? []).filter((s) => s.type === "door"));
+  check(doors.length === 4, `one door per doorway: office, furnace room, closet, outside (got ${doors.length})`);
+  // The Office and Rec Room are one open space split by name: no wall between them, not a wall with a gap.
+  check((e.rooms[byName(e, enc, "Office")].missingWalls ?? []).length === 1, "the Office is open to the Rec Room: a missing wall");
+  // Windows left out, and said so: a plan gives no sill or height.
+  check(e.rooms.every((r) => !(r.symbols ?? []).some((s) => s.type === "window")) && e.notes.some((n) => /windows? on the plan/.test(n)), `windows left out, with a note (${e.notes.join(" | ")})`);
+  // Unnamed spaces take the reader's guess, not a question.
+  check(e.rooms.every((r) => r.name && r.name.trim().length > 0), "every room has a name");
   const ds = buildFromRead(fixture("docusketch.model.json").read);
-  const dk = kinds(ds);
-  // A 486 px screenshot: about half its numbers are misread, so its questions are many; none ask for a tape.
-  check(!dk.tapeWall, `the DocuSketch plan asks no one to tape a wall (got ${JSON.stringify(dk)})`);
+  check(ds.questions.length === 0, `the DocuSketch plan asks nothing (got ${JSON.stringify(kinds(ds))})`);
   check(ds.rooms.length === 9, `and has all nine rooms (got ${ds.rooms.length})`);
+  const dsOver = overlapSqFt(ds);
+  check(dsOver < 1, `its rooms share their walls (${dsOver.toFixed(1)} sq ft shared)`);
   // Through the page's check and back, a printed plan is still built as one.
   const back = traceToRead(readToTrace(enc, { width: 487, height: 632 }));
   check(back.kind === "blueprint" && buildFromRead(back).questions.length === e.questions.length, "a printed plan stays printed through the check");

@@ -152,18 +152,30 @@ const SQUARE_WITHIN_DEG = 15;
 /** Corners of different rooms drawn this close (a share of the drawing's size) are the same corner. */
 const SAME_CORNER = 0.035;
 /**
- * A printed plan (Encircle, DocuSketch, a blueprint: the read's kind "blueprint", 2026-11-27) is drawn to
- * scale with thick walls, and writes each room's INSIDE sizes: a wall between two rooms carries a number on
- * each side (9'7" in one room, 9'5" in the next). Neighbours' corners are not merged there, as both numbers
- * could not then stand; each room keeps its own corners, and every corner leans this softly (inches) on
- * where the plan draws it, which keeps the rooms where they are drawn without moving a written size.
+ * A printed plan (Encircle, DocuSketch, a blueprint: the read's kind "blueprint", 2026-11-27) is drawn to scale, so it
+ * is TRACED: its walls are where it draws them, at the scale its numbers give, rooms sharing the wall lines it draws
+ * shared, and nobody is asked anything (the owner: "the questions are ridiculous and shouldnt be needed. its a very
+ * simple trace"). Its numbers are each room's inside size, so a wall between two rooms carries one on each side (9'7"
+ * and 9'5"); a number is held, softly enough for the two to meet, only where it fits its drawn wall, and one that does
+ * not (a closet's 3'6" read onto the room beside it, a corner read off) is left to the drawing.
+ *
+ * Every corner leans this softly (inches) on where the plan draws it.
  */
 const PRINTED_ANCHOR = 6;
-/** On a printed plan an unwritten wall is its drawn length to within this share, not a hand's guess. */
+/** On a printed plan an unwritten wall is its drawn length to within this share. */
 const PRINTED_DRAWN = 0.05;
-/** On a printed plan a written number this far off its wall's drawn length (a share, and at least inches) is not that wall's. */
-const PRINTED_MISFIT = 0.15;
-const PRINTED_MISFIT_MIN = 6;
+/** A printed plan's number is its wall's when within this share of the drawn length (or these inches). */
+const PRINTED_FITS = 0.15;
+const PRINTED_FITS_MIN = 6;
+/** How firmly a fitting number is held on a printed plan (inches): a wall's two sides' numbers meet between. */
+const PRINTED_HELD = 1;
+/**
+ * Corners of different rooms this close on a printed plan are one corner. Tighter than a hand sketch's: a reader puts a
+ * shared corner on the plan's one wall line, and a plan's short returns (a bay's 9") must not fold into one point.
+ */
+const PRINTED_SAME_CORNER = 0.015;
+/** A door this close (inches) to one already drawn from the room on the other side is the same doorway. */
+const PRINTED_SAME_DOOR = 30;
 
 export type WallSource =
   /** The written number, as written. */
@@ -236,18 +248,20 @@ function rotateAll(read: HandSketchRead): DrawnPoint[][] {
   return upright.map((corners) => corners.map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c })));
 }
 
-function cornerGraph(rooms: DrawnPoint[][], merge = true): CornerGraph {
+function cornerGraph(rooms: DrawnPoint[][], same = SAME_CORNER, ownApart = false): CornerGraph {
   const all = rooms.flat();
   const xs = all.map((p) => p.x);
   const ys = all.map((p) => p.y);
   const size = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  // Not merging: no distance is near enough, not even none.
-  const tol = merge ? SAME_CORNER * size : -1;
+  const tol = same * size;
   const points: DrawnPoint[] = [];
   const counts: number[] = [];
-  const roomCorner = rooms.map((corners) =>
-    corners.map((p) => {
-      const near = points.findIndex((q) => Math.hypot(q.x - p.x, q.y - p.y) <= tol);
+  const roomCorner = rooms.map((corners) => {
+    // With [ownApart], two corners of one room are never folded into one point.
+    const mine = new Set<number>();
+    return corners.map((p) => {
+      const near = points.findIndex((q, k) => !(ownApart && mine.has(k)) && Math.hypot(q.x - p.x, q.y - p.y) <= tol);
+      if (near >= 0) mine.add(near);
       if (near >= 0) {
         // Merged corners sit at their average, so no one room's hand wobble wins.
         const n = (counts[near] as number) + 1;
@@ -258,9 +272,10 @@ function cornerGraph(rooms: DrawnPoint[][], merge = true): CornerGraph {
       }
       points.push({ ...p });
       counts.push(1);
+      mine.add(points.length - 1);
       return points.length - 1;
-    }),
-  );
+    });
+  });
   return { points, roomCorner };
 }
 
@@ -319,7 +334,7 @@ export interface SolvedOutline {
 export function solveOutline(read: HandSketchRead): SolvedOutline {
   const drawn = rotateAll(read);
   const printed = read.kind === "blueprint";
-  const graph = cornerGraph(drawn, !printed);
+  const graph = printed ? cornerGraph(drawn, PRINTED_SAME_CORNER, true) : cornerGraph(drawn);
 
   // Inches per drawn pixel: the median over the written walls. Only the unwritten walls use it.
   const ratios: number[] = [];
@@ -374,12 +389,11 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
       eqs.push({ room: r, wall: i, a, b, ux: len ? dx / len : 1, uy: len ? dy / len : 0, axis, written });
       if (a === b || len === 0) continue;
       const prior = printed ? Math.max(2, PRINTED_DRAWN * scale * len) : Math.max(3, 0.3 * scale * len);
-      // A printed plan is drawn to scale: a number far SHORTER than its wall's drawn length belongs to part of it
-      // (an Encircle closet's 3'6" read onto the whole 7'7" run of the room beside it), so the drawing sizes that
-      // wall, and the number is still asked about (it comes out "written-differs"). A number longer than drawn is
-      // kept: that is a corner read a little off, and the number is the better measure.
+      // On a printed plan a number is held only where it fits its drawn wall (PRINTED_FITS); otherwise the drawing
+      // sizes the wall, as it does an unwritten one.
       const drawnIn = scale * len;
-      const holds = written !== null && !(printed && drawnIn - written > Math.max(PRINTED_MISFIT_MIN, PRINTED_MISFIT * drawnIn));
+      const holds = written !== null && !(printed && Math.abs(drawnIn - written) > Math.max(PRINTED_FITS_MIN, PRINTED_FITS * drawnIn));
+      const held = printed ? PRINTED_HELD : 0.05;
       if (!holds) {
         if (axis) {
           const horizontal = Math.abs(dx) >= Math.abs(dy);
@@ -399,7 +413,7 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
         // Square: the far corner is level (or plumb) with the near one.
         add([[across(b), 1], [across(a), -1]], 0, 0.01);
         // A written length stands; an unwritten one leans, weakly, on the drawing.
-        if (written !== null) add([[along(b), 1], [along(a), -1]], sign * written, 0.05);
+        if (written !== null) add([[along(b), 1], [along(a), -1]], sign * written, held);
         else add([[along(b), 1], [along(a), -1]], sign * scale * len, prior);
       } else {
         const ux = dx / len;
@@ -474,6 +488,8 @@ export interface HandSketchBuild {
   placed: PlacedThing[];
   questions: HandSketchQuestion[];
   scale: number;
+  /** What was left out of the plan and why, said under it (a printed plan's windows). */
+  notes: string[];
 }
 
 /** The nearest of [sizes] to [inches], when it is within [within] of it; otherwise [inches] rounded. */
@@ -511,12 +527,18 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
   const rooms: SketchRoom[] = [];
   const placed: PlacedThing[] = [];
   const questions: HandSketchQuestion[] = [];
+  const notes: string[] = [];
+  // A printed plan is traced, not asked about (see PRINTED_ANCHOR): no questions, one door per doorway (a reader gives a
+  // door between two rooms in both), and no windows, as a plan gives a window's width but not its sill or height.
+  const printed = read.kind === "blueprint";
+  const doorsAt: { room: number; x: number; y: number }[] = [];
+  let windowsLeftOut = 0;
 
   read.rooms.forEach((drawn, r) => {
     const corners = solved.rooms[r] as DrawnPoint[];
     const ceilingIn = parseLength(drawn.ceiling);
     const name = drawn.name?.trim() || (drawn.guess ? NAMES[drawn.guess] : "Room");
-    if (!drawn.name?.trim()) questions.push({ kind: "roomName", room: r, guess: drawn.guess });
+    if (!drawn.name?.trim() && !printed) questions.push({ kind: "roomName", room: r, guess: drawn.guess });
     const room = roomFromPoints(corners, level, name);
     if (!room) return;
     room.ceilingHeightFeet = ceilingIn !== null ? ceilingIn / 12 : DEFAULT_CEILING_HEIGHT_FEET;
@@ -548,13 +570,31 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
     };
     drawn.openings.forEach((o, oi) => {
       const guessDoor = narrow(drawn.guess) || narrow(opensOnto(o.wall)) ? 30 : 32;
-      if (!o.sure) {
+      if (!o.sure && !printed) {
         questions.push({ kind: "isOpening", room: r, opening: oi, note: o.note ?? "" });
       }
-      if (o.orWall !== undefined && o.orWall !== null) questions.push({ kind: "doorWall", room: r, opening: oi, walls: [o.wall, o.orWall] });
+      if (o.orWall !== undefined && o.orWall !== null && !printed) questions.push({ kind: "doorWall", room: r, opening: oi, walls: [o.wall, o.orWall] });
       const wall = wallOf(o.wall);
       if (!wall) return;
       const [w, h] = parseSize(o.size);
+      if (o.kind === "window" && printed) {
+        windowsLeftOut++;
+        return;
+      }
+      if (o.kind === "opening" && printed && w === null) {
+        // An open span on a printed plan, no size on it: no wall there at all (Encircle splits one open space into
+        // an Office and a Rec Room by name only), so a missing wall, seen from both rooms, not a gap in a drawn wall.
+        if (!(room.missingWalls ?? []).includes(wall.wallId)) room.missingWalls = [...(room.missingWalls ?? []), wall.wallId];
+        return;
+      }
+      if (o.kind !== "window" && printed) {
+        // The same doorway read from the room on its other side: drawn once.
+        const a = corners[o.wall] as DrawnPoint;
+        const b = corners[(o.wall + 1) % drawn.corners.length] as DrawnPoint;
+        const at = { x: a.x + (b.x - a.x) * o.at, y: a.y + (b.y - a.y) * o.at };
+        if (doorsAt.some((d) => d.room !== r && Math.hypot(d.x - at.x, d.y - at.y) < PRINTED_SAME_DOOR)) return;
+        doorsAt.push({ room: r, ...at });
+      }
       if (o.kind === "window") {
         const width = w ?? standard(0.25 * wall.length, [24, 36, 48, 60, 72], 6);
         const sym: WindowSymbol = {
@@ -651,11 +691,12 @@ export function buildFromRead(read: HandSketchRead, level = 0): HandSketchBuild 
   });
 
   for (const w of solved.walls) {
-    if (w.source === "written-differs") questions.push({ kind: "wallDiffers", room: w.room, wall: w.wall, written: w.written as number, closes: w.inches });
+    if (w.source === "written-differs" && !printed) questions.push({ kind: "wallDiffers", room: w.room, wall: w.wall, written: w.written as number, closes: w.inches });
     // A printed plan is drawn to scale: a wall it gives no number takes its drawn length, unasked.
     if (w.source === "drawing" && read.kind !== "blueprint") questions.push({ kind: "tapeWall", room: w.room, wall: w.wall, inches: w.inches });
   }
-  return { rooms, walls: solved.walls, placed, questions, scale: solved.scale };
+  if (windowsLeftOut) notes.push(`${windowsLeftOut === 1 ? "A window on the plan was" : `${windowsLeftOut} windows on the plan were`} left out: a plan gives a window's width, not its sill or height. Add them on site.`);
+  return { rooms, walls: solved.walls, placed, questions, scale: solved.scale, notes };
 }
 
 /** A read checked for shape before it is built from: what is wrong with it, or null. */
