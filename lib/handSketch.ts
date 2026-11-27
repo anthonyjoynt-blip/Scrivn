@@ -161,6 +161,9 @@ const SAME_CORNER = 0.035;
 const PRINTED_ANCHOR = 6;
 /** On a printed plan an unwritten wall is its drawn length to within this share, not a hand's guess. */
 const PRINTED_DRAWN = 0.05;
+/** On a printed plan a written number this far off its wall's drawn length (a share, and at least inches) is not that wall's. */
+const PRINTED_MISFIT = 0.15;
+const PRINTED_MISFIT_MIN = 6;
 
 export type WallSource =
   /** The written number, as written. */
@@ -371,6 +374,23 @@ export function solveOutline(read: HandSketchRead): SolvedOutline {
       eqs.push({ room: r, wall: i, a, b, ux: len ? dx / len : 1, uy: len ? dy / len : 0, axis, written });
       if (a === b || len === 0) continue;
       const prior = printed ? Math.max(2, PRINTED_DRAWN * scale * len) : Math.max(3, 0.3 * scale * len);
+      // A printed plan is drawn to scale: a number far SHORTER than its wall's drawn length belongs to part of it
+      // (an Encircle closet's 3'6" read onto the whole 7'7" run of the room beside it), so the drawing sizes that
+      // wall, and the number is still asked about (it comes out "written-differs"). A number longer than drawn is
+      // kept: that is a corner read a little off, and the number is the better measure.
+      const drawnIn = scale * len;
+      const holds = written !== null && !(printed && drawnIn - written > Math.max(PRINTED_MISFIT_MIN, PRINTED_MISFIT * drawnIn));
+      if (!holds) {
+        if (axis) {
+          const horizontal = Math.abs(dx) >= Math.abs(dy);
+          add([[(horizontal ? Y : X)(b), 1], [(horizontal ? Y : X)(a), -1]], 0, 0.01);
+          add([[(horizontal ? X : Y)(b), 1], [(horizontal ? X : Y)(a), -1]], (Math.sign(horizontal ? dx : dy) || 1) * drawnIn, prior);
+        } else {
+          add([[X(b), 1], [X(a), -1]], scale * dx, prior);
+          add([[Y(b), 1], [Y(a), -1]], scale * dy, prior);
+        }
+        continue;
+      }
       if (axis) {
         const horizontal = Math.abs(dx) >= Math.abs(dy);
         const along = horizontal ? X : Y;
