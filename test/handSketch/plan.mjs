@@ -163,8 +163,14 @@ const extentOf = (corners) => {
 
 /* ── The reader's room sizes ────────────────────────────────────────────────────────────────── */
 {
-  const schemaRoom = m.HAND_SKETCH_SCHEMA.properties.rooms.items;
-  check(schemaRoom.required.includes("size") && schemaRoom.properties.size.type === "string", "the reader is asked for each room's written size");
+  const schemaRoom = m.PRINTED_PLAN_SCHEMA.properties.rooms.items;
+  check(schemaRoom.required.includes("size") && schemaRoom.properties.size.type === "string", "a printed plan's reader is asked for each room's written size");
+  check(m.PRINTED_PLAN_SYSTEM.includes("SIZES.") && m.readerPrompt(true).system === m.PRINTED_PLAN_SYSTEM && m.readerPrompt(true).schema === m.PRINTED_PLAN_SCHEMA, "and told what it is");
+  // A hand sketch is read exactly as before printed plans were traced (11-28: the owner, "make sure it isnt interfering with the hand sketch part").
+  const handRoom = m.HAND_SKETCH_SCHEMA.properties.rooms.items;
+  check(!handRoom.required.includes("size") && !("size" in handRoom.properties), "a hand sketch's reader is not asked for room sizes");
+  check(!m.HAND_SKETCH_SYSTEM.includes("SIZES.") && m.readerPrompt(false).system === m.HAND_SKETCH_SYSTEM && m.readerPrompt(false).schema === m.HAND_SKETCH_SCHEMA, "nor told about them");
+  check(m.PRINTED_PLAN_SYSTEM.replace(/\n\nSIZES\.[^\n]*/, "") === m.HAND_SKETCH_SYSTEM, "the printed prompt is the hand prompt with only the sizes added");
   const wire = { kind: "blueprint", rotate: 0, ignored: [], rooms: [{ name: "Bedroom", guess: "bedroom", size: `12'6" x 13'0"`, corners: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }], walls: [{ length: "" }, { length: "" }, { length: "" }], ceiling: "", openings: [], items: [], stairs: { travel: "", way: "" } }] };
   const r = m.readFromWire(wire).rooms[0];
   check(r.size === `12'6" x 13'0"`, `a room's size comes through the wire (${r.size})`);

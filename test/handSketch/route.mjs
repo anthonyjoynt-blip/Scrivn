@@ -26,7 +26,7 @@ await build({
     contents: `
       export { POST, maxDuration } from "@/app/api/hand-sketch/read/route";
       export { handSketchReadAvailable, HAND_SKETCH_READS_OFF } from "@/lib/handSketchRead";
-      export { HAND_SKETCH_SYSTEM, HAND_SKETCH_SCHEMA, readFromWire } from "@/lib/handSketchPrompt";
+      export { HAND_SKETCH_SYSTEM, HAND_SKETCH_SCHEMA, PRINTED_PLAN_SYSTEM, PRINTED_PLAN_SCHEMA, readFromWire } from "@/lib/handSketchPrompt";
       export { ScopingApiError } from "@/lib/anthropic";
     `,
     resolveDir: root,
@@ -222,6 +222,15 @@ await test("200 from the call: the recorded answer, read back; one call with the
   equal([c.system === m.HAND_SKETCH_SYSTEM, c.schema === m.HAND_SKETCH_SCHEMA, c.maxTokens, c.images], [true, true, 16000, [{ mediaType: "image/jpeg", data: IMAGE }]], "the call");
   if (!c.userMessage.includes("1050 x 1400")) throw new Error(`the size in the message: ${c.userMessage}`);
   if (logged.some((l) => l.includes(IMAGE.slice(0, 40)))) throw new Error("the photo was logged");
+});
+
+await test("a printed plan is asked for its room sizes; a hand sketch is asked as before (11-28)", async () => {
+  let w = world({ env: on, limitsAllowed: true, callAllowed: true });
+  await answer({ ...good, printed: true });
+  equal([w.calls[0].system === m.PRINTED_PLAN_SYSTEM, w.calls[0].schema === m.PRINTED_PLAN_SCHEMA], [true, true], "printed: the printed prompt and schema");
+  w = world({ env: on, limitsAllowed: true, callAllowed: true });
+  await answer({ ...good, printed: false });
+  equal([w.calls[0].system === m.HAND_SKETCH_SYSTEM, w.calls[0].schema === m.HAND_SKETCH_SCHEMA], [true, true], "hand: the hand prompt and schema");
 });
 
 await test("502: an answer that is not rooms, a ScopingApiError, anything else", async () => {

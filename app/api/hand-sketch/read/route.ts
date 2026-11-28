@@ -3,7 +3,7 @@ import { estimateUsd } from "@/lib/aiPricing";
 import { createStructuredMessage, ScopingApiError } from "@/lib/anthropic";
 import { retryWords } from "@/lib/guardRules";
 import { readProblem, type HandSketchRead } from "@/lib/handSketch";
-import { HAND_SKETCH_SCHEMA, HAND_SKETCH_SYSTEM, handSketchUserMessage, readFromWire, type HandSketchWire } from "@/lib/handSketchPrompt";
+import { handSketchUserMessage, readerPrompt, readFromWire, type HandSketchWire } from "@/lib/handSketchPrompt";
 import {
   devFixtureName,
   handSketchDevWithoutAuth,
@@ -101,9 +101,9 @@ export async function POST(request: Request) {
   try {
     // Effort left at the model's default: the recorded reads in test/handSketch/fixtures were made so.
     const result = await createStructuredMessage<HandSketchWire>({
-      system: HAND_SKETCH_SYSTEM,
+      // A hand sketch is asked exactly as before printed plans were traced; a printed plan also for its room sizes.
+      ...readerPrompt(printed),
       userMessage: handSketchUserMessage(width, height),
-      schema: HAND_SKETCH_SCHEMA,
       images: [{ mediaType: "image/jpeg", data: image }],
       maxTokens: HAND_SKETCH_MAX_TOKENS,
     });

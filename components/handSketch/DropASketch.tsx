@@ -333,8 +333,9 @@ export function DropASketch({
           patch(id, (p) => ({ ...p, sketch: p.trace && p.trace.rooms.length > 0 ? "check" : "failed", sketchError: why }));
           return;
         }
-        // A printed plan's walls come from its pixels; the read names the rooms and gives the numbers.
-        const read = body.read.kind === "blueprint" ? await tracedRead(body.read, photo) : body.read;
+        // A printed plan's walls come from its pixels; the read names the rooms and gives the numbers. Only a picture the
+        // page itself found computer-made (`printed`), never on the reader's word: a hand sketch is never traced so.
+        const read = page?.printed === true && body.read.kind === "blueprint" ? await tracedRead(body.read, photo) : body.read;
         const trace = readToTrace(read, { width: photo.width, height: photo.height });
         if (trace.printed) {
           // A printed plan's numbers are type, not handwriting: no wall-by-wall check (twenty taps of Right on an

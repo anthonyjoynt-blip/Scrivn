@@ -36,8 +36,6 @@ STAIRS. A flight of stairs (a run of parallel tread lines, often with an arrow o
 
 NAMES. "name" is the room's name only if written in it, else "". "guess" is what the drawing suggests the room is (a tub and a toilet: bathroom; a closet off a room with a window and a door: bedroom), or ${UNKNOWN}.
 
-SIZES. A printed plan often writes a room's size in it under its name, two lengths ("12'6\" x 13'0\""). "size" is that, copied exactly as written, or "" when none is written. It is not a wall's number and not the ceiling, and it is not listed under "ignored".
-
 "kind" is "hand" for a hand drawing and "blueprint" for a printed plan. Under "ignored", list writing you read but did not use, briefly.`;
 
 export function handSketchUserMessage(width: number, height: number): string {
@@ -58,10 +56,9 @@ export const HAND_SKETCH_SCHEMA: Record<string, unknown> = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items", "stairs", "size"],
+        required: ["name", "guess", "corners", "walls", "ceiling", "openings", "items", "stairs"],
         properties: {
           name: { type: "string" },
-          size: { type: "string" },
           guess: { type: "string", enum: [...GUESSES, UNKNOWN] },
           corners: { type: "array", items: point },
           walls: { type: "array", items: { type: "object", additionalProperties: false, required: ["length"], properties: { length: { type: "string" } } } },
@@ -114,6 +111,34 @@ export const HAND_SKETCH_SCHEMA: Record<string, unknown> = {
     ignored: { type: "array", items: { type: "string" } },
   },
 };
+
+/**
+ * What a printed plan alone is asked besides (2026-11-28): the size written in each room, which the pixel trace
+ * (lib/handSketchPlanTrace.ts) checks its scale against. Kept out of the hand-sketch prompt and schema so a photo of a
+ * hand drawing is read exactly as before the trace; the page says which it sends (lib/handSketchPrinted.ts).
+ */
+const PRINTED_SIZES = `SIZES. A printed plan often writes a room's size in it under its name, two lengths ("12'6\" x 13'0\""). "size" is that, copied exactly as written, or "" when none is written. It is not a wall's number and not the ceiling, and it is not listed under "ignored".`;
+const KIND_LINE = `\n\n"kind" is "hand"`;
+
+export const PRINTED_PLAN_SYSTEM = HAND_SKETCH_SYSTEM.replace(KIND_LINE, `\n\n${PRINTED_SIZES}${KIND_LINE}`);
+
+type SchemaNode = { required: string[]; properties: Record<string, unknown> } & Record<string, unknown>;
+const handRooms = (HAND_SKETCH_SCHEMA.properties as { rooms: { items: SchemaNode } }).rooms;
+export const PRINTED_PLAN_SCHEMA: Record<string, unknown> = {
+  ...HAND_SKETCH_SCHEMA,
+  properties: {
+    ...(HAND_SKETCH_SCHEMA.properties as Record<string, unknown>),
+    rooms: {
+      ...handRooms,
+      items: { ...handRooms.items, required: [...handRooms.items.required, "size"], properties: { name: handRooms.items.properties.name, size: { type: "string" }, ...handRooms.items.properties } },
+    },
+  },
+};
+
+/** The reader's prompt and answer shape: a printed plan's (with room sizes) or a hand sketch's (unchanged). */
+export function readerPrompt(printed: boolean): { system: string; schema: Record<string, unknown> } {
+  return printed ? { system: PRINTED_PLAN_SYSTEM, schema: PRINTED_PLAN_SCHEMA } : { system: HAND_SKETCH_SYSTEM, schema: HAND_SKETCH_SCHEMA };
+}
 
 interface WireRoom {
   name: string;
