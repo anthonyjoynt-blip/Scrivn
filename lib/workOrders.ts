@@ -1,5 +1,5 @@
 import type { ClaimInfo } from "./claimInfo";
-import { isWaterNotApplicable, waterScaleLabel } from "./claimInfo";
+import { claimTravelPathLine, isWaterNotApplicable, waterScaleLabel } from "./claimInfo";
 import type { BricABracData } from "./bricABrac";
 import { BOX_ITEMS, CONTENT_SIZE_OPTIONS } from "./bricABrac";
 import type { ContentsTM } from "./contentsTM";
@@ -13,7 +13,7 @@ import { baseboardFinishLine, ceilingPaintLine, ceilingQuantity, fractionLabel, 
 import type { ApplianceType, CeilingRecord, DoorRecord, FlooringRecord, Room, WallRecord, WaterLossExtraction, UnscopedItem } from "./types";
 import { disposalLine, recommendDisposal, type RoomAreasByName } from "./debris";
 import type { ExteriorScopeLines } from "./exterior";
-import { APPLIANCE_LABEL, applianceDetail, DOOR_STYLE_LABEL, emptyLoss, isRepairOnly, travelPathLine, isInjectionEquipment, SUBFLOOR_LABEL, TRIM_KIND_LABEL, unscopedWording, WINDOW_COVERING_LABEL, WINDOW_CLEANING_SIZE_LABEL, WINDOW_CLEANING_SIZES } from "./types";
+import { APPLIANCE_LABEL, applianceDetail, DOOR_STYLE_LABEL, emptyLoss, isRepairOnly, isInjectionEquipment, SUBFLOOR_LABEL, TRIM_KIND_LABEL, unscopedWording, WINDOW_COVERING_LABEL, WINDOW_CLEANING_SIZE_LABEL, WINDOW_CLEANING_SIZES } from "./types";
 
 /**
  * Trade work orders — the crew-facing counterpart to the estimator-facing scope document.
@@ -351,8 +351,30 @@ function tradeNotes(trade: Trade, rooms: Room[]): string[] {
   }
 }
 
+/**
+ * The crew sheet's line for the travel path (owner, 2026-12-01): "it can go on as a general 'protect
+ * walking path to work area' on all". Every sheet with work on it carries it under General when the
+ * PM said the path needs protecting — no length; the length is the estimator's, on the scope.
+ */
+export const WALKWAY_LINE = "Protect walking path to work area";
+
+/**
+ * `general` added under the sheet's General heading: at the end of the one it already has (Mitigation
+ * & Demo's, after the bin), else as a General block of its own at the bottom. A sheet with nothing on
+ * it is left saying so — a crew that is not going has no path to protect.
+ */
+function withGeneral(body: string[], general: string[]): string[] {
+  if (body.length === 0 || general.length === 0) return body;
+  const items = general.map((line) => `    - ${line}`);
+  const at = body.indexOf("  General");
+  if (at < 0) return [...body, "", "  General", ...items];
+  const end = body.indexOf("", at);
+  return end < 0 ? [...body, ...items] : [...body.slice(0, end), ...items, ...body.slice(end)];
+}
+
 /** Wraps a trade's room sections into a finished document, or a clear "nothing scoped" body. */
-function assemble(claim: ClaimInfo, trade: Trade, body: string[], rooms: Room[] = []): string {
+function assemble(claim: ClaimInfo, trade: Trade, sections: string[], rooms: Room[] = [], general: string[] = []): string {
+  const body = withGeneral(sections, general);
   const content = body.length > 0 ? body.join("\n") : "    (No items scoped for this trade on this claim.)";
   const notes = ["", "Notes", ...[...STANDING_NOTES, ...tradeNotes(trade, rooms)].map((n) => `    - ${n}`)].join("\n");
   return `${header(claim, trade)}${content}\n${notes}\n`;
@@ -382,17 +404,14 @@ function roomSections(extraction: WaterLossExtraction, perRoom: (room: Room) => 
  * Emergency section — that insurer's emergency work is captured as labour hours on its own form,
  * and the extracted records describe the repair side only.
  */
-function buildMitigationDemo(claim: ClaimInfo, extraction: WaterLossExtraction, dgigData: DGIGData | null, roomAreas: RoomAreasByName = {}): string {
+function buildMitigationDemo(claim: ClaimInfo, extraction: WaterLossExtraction, dgigData: DGIGData | null, roomAreas: RoomAreasByName = {}, walkway: string[] = []): string {
   if (isDGIG(claim.insurer) && dgigData) {
     const body: string[] = [];
-    const travelPath = travelPathLine(extraction.loss);
     const general = lines(
       dgigData.pmInspectionHours && `    - Labor – PM inspection – ${dgigData.pmInspectionHours} hrs`,
       dgigData.travelHours && `    - Labor – travel – ${dgigData.travelHours} hrs`,
       dgigData.equipmentMonitoringHours && `    - Labor – equipment monitoring – ${dgigData.equipmentMonitoringHours} hrs`,
       dgigData.disposalType && `    - Disposal – ${DISPOSAL_OPTIONS.find((o) => o.value === dgigData.disposalType)?.label ?? ""}`,
-      // Asked by the gap check, not on the DGIG form — the scope's Emergency General carries it too.
-      travelPath && `    - ${travelPath}`,
     );
     if (general.length > 0) body.push("  General", ...general);
 
@@ -581,12 +600,10 @@ function buildMitigationDemo(claim: ClaimInfo, extraction: WaterLossExtraction, 
   */
   if (extraction.rooms.length > 0) {
     if (body.length > 0) body.push("");
-    // The floor protection along the way in goes down before anything is carried out over it.
-    const travelPath = travelPathLine(extraction.loss);
-    body.push("  General", `    - ${disposalLine(recommendDisposal(extraction, roomAreas, "EMERGENCY"))}`, ...(travelPath ? [`    - ${travelPath}`] : []));
+    body.push("  General", `    - ${disposalLine(recommendDisposal(extraction, roomAreas, "EMERGENCY"))}`);
   }
 
-  return assemble(claim, "MITIGATION_DEMO", body);
+  return assemble(claim, "MITIGATION_DEMO", body, [], walkway);
 }
 
 // ---- Drywall ----------------------------------------------------------------------------------
@@ -655,8 +672,8 @@ function drywallBody(extraction: WaterLossExtraction): string[] {
   });
 }
 
-function buildDrywall(claim: ClaimInfo, extraction: WaterLossExtraction): string {
-  return assemble(claim, "DRYWALL", drywallBody(extraction), extraction.rooms);
+function buildDrywall(claim: ClaimInfo, extraction: WaterLossExtraction, walkway: string[] = []): string {
+  return assemble(claim, "DRYWALL", drywallBody(extraction), extraction.rooms, walkway);
 }
 
 // ---- Painting ---------------------------------------------------------------------------------
@@ -717,8 +734,8 @@ function paintingBody(extraction: WaterLossExtraction, paintableWallSF?: Paintab
   });
 }
 
-function buildPainting(claim: ClaimInfo, extraction: WaterLossExtraction, paintableWallSF?: PaintableWallAreas): string {
-  return assemble(claim, "PAINTING", paintingBody(extraction, paintableWallSF), extraction.rooms);
+function buildPainting(claim: ClaimInfo, extraction: WaterLossExtraction, paintableWallSF?: PaintableWallAreas, walkway: string[] = []): string {
+  return assemble(claim, "PAINTING", paintingBody(extraction, paintableWallSF), extraction.rooms, walkway);
 }
 
 // ---- Finish Carpentry -------------------------------------------------------------------------
@@ -783,13 +800,13 @@ function finishCarpentryBody(extraction: WaterLossExtraction): string[] {
   });
 }
 
-function buildFinishCarpentry(claim: ClaimInfo, extraction: WaterLossExtraction): string {
-  return assemble(claim, "FINISH_CARPENTRY", finishCarpentryBody(extraction), extraction.rooms);
+function buildFinishCarpentry(claim: ClaimInfo, extraction: WaterLossExtraction, walkway: string[] = []): string {
+  return assemble(claim, "FINISH_CARPENTRY", finishCarpentryBody(extraction), extraction.rooms, walkway);
 }
 
 // ---- Contents ---------------------------------------------------------------------------------
 
-function buildContentsPackOut(claim: ClaimInfo, approach: ContentsApproach, tm: ContentsTM, bric: BricABracData): string {
+function buildContentsPackOut(claim: ClaimInfo, approach: ContentsApproach, tm: ContentsTM, bric: BricABracData, walkway: string[] = []): string {
   const body: string[] = [];
 
   if (approach === "TM") {
@@ -860,14 +877,14 @@ function buildContentsPackOut(claim: ClaimInfo, approach: ContentsApproach, tm: 
     }
   }
 
-  return assemble(claim, "CONTENTS_PACK_OUT", body);
+  return assemble(claim, "CONTENTS_PACK_OUT", body, [], walkway);
 }
 
 /** Time & Material only — see availableTrades for why bric-a-brac has no pack-back order. */
-function buildContentsPackBack(claim: ClaimInfo, tm: ContentsTM): string {
+function buildContentsPackBack(claim: ClaimInfo, tm: ContentsTM, walkway: string[] = []): string {
   const body = lines(tm.packBackHours && `    - Labor – pack back – ${tm.packBackHours} hrs`);
   const withHeading = body.length > 0 ? ["  Labor", ...body] : [];
-  return assemble(claim, "CONTENTS_PACK_BACK", withHeading);
+  return assemble(claim, "CONTENTS_PACK_BACK", withHeading, [], walkway);
 }
 
 // ---- entry point ------------------------------------------------------------------------------
@@ -906,33 +923,35 @@ export function buildWorkOrders(params: {
   const { trades, claim, extraction, contentsApproach, contentsTM, bricABrac, dgigData, paintableWallSF, roomAreas, exterior } = params;
   // A contents-only claim has no extraction at all — the contents builders don't need one.
   const empty: WaterLossExtraction = extraction ?? { loss: emptyLoss(), rooms: [] };
+  // On every sheet when the PM said the way in needs protecting — see WALKWAY_LINE.
+  const walkway = claimTravelPathLine(claim, empty.loss) ? [WALKWAY_LINE] : [];
 
   return trades.map((trade) => {
     let text: string;
     switch (trade) {
       case "MITIGATION_DEMO":
-        text = buildMitigationDemo(claim, empty, dgigData, roomAreas ?? {});
+        text = buildMitigationDemo(claim, empty, dgigData, roomAreas ?? {}, walkway);
         break;
       case "DRYWALL":
-        text = buildDrywall(claim, empty);
+        text = buildDrywall(claim, empty, walkway);
         break;
       case "PAINTING":
-        text = buildPainting(claim, empty, paintableWallSF);
+        text = buildPainting(claim, empty, paintableWallSF, walkway);
         break;
       case "FINISH_CARPENTRY":
-        text = buildFinishCarpentry(claim, empty);
+        text = buildFinishCarpentry(claim, empty, walkway);
         break;
       case "ROOFING":
-        text = assemble(claim, trade, exteriorSection(exterior?.roofing ?? []));
+        text = assemble(claim, trade, exteriorSection(exterior?.roofing ?? []), [], walkway);
         break;
       case "SIDING":
-        text = assemble(claim, trade, exteriorSection(exterior?.siding ?? []));
+        text = assemble(claim, trade, exteriorSection(exterior?.siding ?? []), [], walkway);
         break;
       case "CONTENTS_PACK_OUT":
-        text = buildContentsPackOut(claim, contentsApproach, contentsTM, bricABrac);
+        text = buildContentsPackOut(claim, contentsApproach, contentsTM, bricABrac, walkway);
         break;
       case "CONTENTS_PACK_BACK":
-        text = buildContentsPackBack(claim, contentsTM);
+        text = buildContentsPackBack(claim, contentsTM, walkway);
         break;
     }
     return { trade, label: TRADE_LABEL[trade], text };

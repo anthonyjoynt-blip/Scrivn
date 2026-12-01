@@ -1,5 +1,5 @@
 import type { ClaimInfo } from "./claimInfo";
-import { applyClaimAnswer, claimInfoQuestions, hasStructuralScope, isClaimInfoQuestion } from "./claimInfo";
+import { applyClaimAnswer, claimInfoQuestions, isClaimInfoQuestion, travelPathApplies } from "./claimInfo";
 import { isDGIG } from "./insurers";
 import {
   type EquipmentSuggestions,
@@ -68,9 +68,10 @@ export function nextQuestions(
   /*
     Travel-path floor protection (owner, 2026-12-01: "on most water claims"): its line sits under
     General in the Emergency and Repair phases, so it is asked only on a water claim that has one of
-    them — never on a contents-only or remediation-only scope, which have no General block to put it in.
+    them — never on a contents-only or remediation-only scope, which have no General block to put it in,
+    and not on a DGIG claim for now. See `travelPathApplies`.
   */
-  if (claim.lossType !== "WATER" || !hasStructuralScope(claim)) questions = questions.filter((q) => !isTravelPathQuestion(q.id));
+  if (!travelPathApplies(claim)) questions = questions.filter((q) => !isTravelPathQuestion(q.id));
   return questions;
 }
 

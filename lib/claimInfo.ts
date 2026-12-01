@@ -1,5 +1,6 @@
-import type { Room, WaterLossExtraction } from "./types";
-import { withDerivedFields } from "./types";
+import type { Loss, Room, WaterLossExtraction } from "./types";
+import { travelPathLine, withDerivedFields } from "./types";
+import { isDGIG } from "./insurers";
 import type { GapCheckQuestion } from "./questions";
 
 /**
@@ -216,6 +217,22 @@ export function skipsTranscriptPipeline(claim: ClaimInfo): boolean {
 /** True when there's any structural scope to generate (Emergency and/or Repair selected) — gates whether the transcript/extraction/gap-check pipeline runs at all. */
 export function hasStructuralScope(claim: ClaimInfo): boolean {
   return claim.scopePhases.includes("EMERGENCY") || claim.scopePhases.includes("REPAIR");
+}
+
+/**
+ * Whether a claim has the travel-path floor protection at all (owner, 2026-12-01: "on most water
+ * claims"): a water claim with Emergency or Repair work, which is where its General line goes. Not a
+ * DGIG one for now (owner, same day: "doesn't need to be on DGIG for now") — that insurer's Emergency
+ * side is its own form. The one test for asking it, writing it on the scope and putting it on the crew
+ * sheets, so an answer left over from before the claim changed insurer or loss type prints nowhere.
+ */
+export function travelPathApplies(claim: ClaimInfo): boolean {
+  return claim.lossType === "WATER" && hasStructuralScope(claim) && !isDGIG(claim.insurer);
+}
+
+/** The scope's travel-path line for this claim, or null — `travelPathLine`, on the claims it applies to. */
+export function claimTravelPathLine(claim: ClaimInfo, loss: Loss): string | null {
+  return travelPathApplies(claim) ? travelPathLine(loss) : null;
 }
 
 /** True when Contents is selected alongside structural scope — the separate Contents section gets appended, and the Manipulate/Reset contents auto-include is suppressed from Emergency/Repair (see documentGenerationPrompt.ts's SCOPE_PHASE_RULES). */

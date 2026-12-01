@@ -3388,6 +3388,9 @@ check(
   check(!askedIds(phases(["REMEDIATION"], { lossType: "REMEDIATION" }), job()).includes(PROTECT), "travel path: not asked on a remediation-only claim");
   check(!askedIds(phases(["EMERGENCY", "REPAIR"], { lossType: "FIRE" }), job()).includes(PROTECT), "travel path: not asked on a fire claim — the owner asked for water claims");
   check(!askedIds(claim, extractionWith([])).includes(PROTECT), "travel path: not asked with no room to walk to");
+  // Owner, 2026-12-01: "doesn't need to be on DGIG for now".
+  check(!askedIds(phases(["EMERGENCY", "REPAIR"], { insurer: "DGIG (Desjardins)" }), job()).includes(PROTECT), "travel path: not asked on a DGIG claim");
+  check(!askedIds(phases(["EMERGENCY", "REPAIR"], { insurer: "Desjardins" }), yes).includes(LF), "travel path: nor its length, even after a yes");
   check(!askedIds(phases(["CONTENTS"]), yes).includes(LF), "travel path: and the length is held back with it");
 
   // A claim saved before this existed is asked too, rather than skipped as undefined.

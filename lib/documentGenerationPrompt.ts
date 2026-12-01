@@ -1,10 +1,9 @@
 import type { WaterLossExtraction } from "./types";
-import { travelPathLine } from "./types";
 import { photoNotesSection } from "./photoNotesPrompt";
 import { uploadedScopeSection } from "./scopeUpload";
 import { disposalLines, type DisposalLines } from "./debris";
 import type { ClaimInfo, ScopePhase } from "./claimInfo";
-import { lossTypeLabel } from "./claimInfo";
+import { claimTravelPathLine, lossTypeLabel } from "./claimInfo";
 import type { DGIGData } from "./dgig";
 // The painting/finishing numbers and phrases below are interpolated from this module rather than
 // written out here, so the scope document and the client-rendered Painting work order cannot state
@@ -765,8 +764,6 @@ bullets. dgigData is the ONLY source for Emergency content on this claim.
       never the raw enum constant. Omit this line entirely when disposalType is null — unlike the
       standard (non-DGIG) scope format, a DGIG claim's disposal line is never a generic unqualified
       "Disposal charge"; it's either this specific line or nothing.
-    - CLAIM CONTEXT's travelPath, exactly as given, when it is not null — the one Emergency General
-      line that does not come from dgigData; see the travel path note under SCOPE DOCUMENT FORMAT.
   Per room (dgigData.rooms — use each room's own roomName as the heading; skip a room entirely if
   every field below is blank/null/false for it):
     - Tear-out line: when tearOutHours is non-empty, "Labor – tear out – {tearOutHours} hrs" — and if
@@ -1070,8 +1067,8 @@ export function documentGenerationUserMessage(
         disposal,
         // Whether the General equipment pickup line is written at all — see `equipmentPlaced`.
         equipmentPlaced: equipmentPlaced(completedExtraction),
-        // The travel path's floor protection, ready-made, or null — see `travelPathLine` and the note above.
-        travelPath: travelPathLine(completedExtraction.loss),
+        // The travel path's floor protection, ready-made, or null (always null on a DGIG claim) — see `claimTravelPathLine` and the note above.
+        travelPath: claimTravelPathLine(claim, completedExtraction.loss),
         // Ready-made, copied exactly — see lib/exterior.ts and the exterior note above.
         exterior,
       }
@@ -1100,8 +1097,8 @@ export function documentGenerationUserMessage(
         disposal,
         // Whether the General equipment pickup line is written at all — see `equipmentPlaced`.
         equipmentPlaced: equipmentPlaced(completedExtraction),
-        // The travel path's floor protection, ready-made, or null — see `travelPathLine` and the note above.
-        travelPath: travelPathLine(completedExtraction.loss),
+        // The travel path's floor protection, ready-made, or null (always null on a DGIG claim) — see `claimTravelPathLine` and the note above.
+        travelPath: claimTravelPathLine(claim, completedExtraction.loss),
         // Ready-made, copied exactly — see lib/exterior.ts and the exterior note above.
         exterior,
       };

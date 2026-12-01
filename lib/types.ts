@@ -54,9 +54,9 @@ export interface Loss {
   hvacInspectionRequired: boolean | null;
   /**
    * Whether the floor along the way in to the work area needs protecting — the hallway and stairs the
-   * crew walks with tools and debris. Asked of every water claim with Emergency or Repair work, never
-   * extracted (calls 1 and 2 are full, and a PM rarely says it while describing damage). Null until
-   * asked. A "yes" writes one General line in each phase — see `travelPathLine`.
+   * crew walks with tools and debris. Asked of every water claim with Emergency or Repair work (not DGIG
+   * for now — see `travelPathApplies`), never extracted (calls 1 and 2 are full, and a PM rarely says
+   * it while describing damage). Null until asked. A "yes" writes one General line in each phase — see `travelPathLine`.
    */
   travelPathProtection: boolean | null;
   /** How long the travel path is, in linear feet. Only meaningful when `travelPathProtection === true`. */
@@ -66,7 +66,8 @@ export interface Loss {
 /**
  * The scope line for the travel path's floor protection, or null when none is needed or nobody has
  * said. Computed here rather than worded by the model, the same as the disposal line: it is copied
- * under General in each phase exactly as given, and a crew sheet carries the same words.
+ * under General in each phase exactly as given. The crew sheets say it their own way — see
+ * workOrders.ts's WALKWAY_LINE.
  */
 export function travelPathLine(loss: Loss): string | null {
   if (loss.travelPathProtection !== true) return null;
