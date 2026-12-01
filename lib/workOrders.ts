@@ -354,7 +354,8 @@ function tradeNotes(trade: Trade, rooms: Room[]): string[] {
 /**
  * The crew sheet's line for the travel path (owner, 2026-12-01): "it can go on as a general 'protect
  * walking path to work area' on all". Every sheet with work on it carries it under General when the
- * PM said the path needs protecting — no length; the length is the estimator's, on the scope.
+ * PM said the path needs protecting — no length; the length is the estimator's, on the scope. Not
+ * roofing or siding, whose crews work outside (owner, same day: "take it off roofing and siding").
  */
 export const WALKWAY_LINE = "Protect walking path to work area";
 
@@ -941,11 +942,12 @@ export function buildWorkOrders(params: {
       case "FINISH_CARPENTRY":
         text = buildFinishCarpentry(claim, empty, walkway);
         break;
+      // No walkway line: these crews work outside (owner, 2026-12-01: "take it off roofing and siding").
       case "ROOFING":
-        text = assemble(claim, trade, exteriorSection(exterior?.roofing ?? []), [], walkway);
+        text = assemble(claim, trade, exteriorSection(exterior?.roofing ?? []));
         break;
       case "SIDING":
-        text = assemble(claim, trade, exteriorSection(exterior?.siding ?? []), [], walkway);
+        text = assemble(claim, trade, exteriorSection(exterior?.siding ?? []));
         break;
       case "CONTENTS_PACK_OUT":
         text = buildContentsPackOut(claim, contentsApproach, contentsTM, bricABrac, walkway);

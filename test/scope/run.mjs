@@ -1305,6 +1305,18 @@ check(!unscopedSheets([]).repair[0].includes("trade not yet assigned"), "and a c
   for (const [label, built] of [["a no", sheets(fullJob(false, null))], ["nobody having said", sheets(fullJob(null, null))], ["a DGIG claim", sheets(fullJob(true, 40), { insurer: "DGIG (Desjardins)", dgigData: { pmInspectionHours: "2", travelHours: "", equipmentMonitoringHours: "", disposalType: null, rooms: [] } })], ["a fire claim", sheets(fullJob(true, 40), { lossType: "FIRE" })]]) {
     check(built.every((o) => !/Protect walking path/.test(o.text)), `travel path: on no sheet for ${label}`);
   }
+  // Owner, 2026-12-01: "take it off roofing and siding" — those crews work outside.
+  const outside = buildWorkOrders({
+    trades: ["ROOFING", "SIDING"],
+    claim: water,
+    extraction: fullJob(true, 40),
+    contentsApproach: "TM",
+    contentsTM: { entries: [] },
+    bricABrac: { rooms: [] },
+    dgigData: null,
+    exterior: { roofing: ["Remove & replace shingles – 12 SQ"], siding: ["Remove & replace vinyl siding – 200 SF"] },
+  });
+  check(outside.length === 2 && outside.every((o) => /Remove & replace/.test(o.text) && !/Protect walking path/.test(o.text)), `travel path: not on the roofing or siding sheet (got:\n${outside.map((o) => o.text).join("\n")})`);
   const idle = buildWorkOrders({ trades: ["DRYWALL"], claim: water, extraction: withDerivedFields({ loss: { ...bbLoss, travelPathProtection: true, travelPathLF: 40 }, rooms: [room("Hall", { equipmentAsked: true })] }), contentsApproach: "TM", contentsTM: { entries: [] }, bricABrac: { rooms: [] }, dgigData: null })[0].text;
   check(/No items scoped/.test(idle) && !/Protect walking path/.test(idle), "travel path: a sheet with no work on it still says so, with nothing to protect");
 }
