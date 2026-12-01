@@ -13,7 +13,7 @@ import { baseboardFinishLine, ceilingPaintLine, ceilingQuantity, fractionLabel, 
 import type { ApplianceType, CeilingRecord, DoorRecord, FlooringRecord, Room, WallRecord, WaterLossExtraction, UnscopedItem } from "./types";
 import { disposalLine, recommendDisposal, type RoomAreasByName } from "./debris";
 import type { ExteriorScopeLines } from "./exterior";
-import { APPLIANCE_LABEL, applianceDetail, DOOR_STYLE_LABEL, isRepairOnly, isInjectionEquipment, SUBFLOOR_LABEL, TRIM_KIND_LABEL, unscopedWording, WINDOW_COVERING_LABEL, WINDOW_CLEANING_SIZE_LABEL, WINDOW_CLEANING_SIZES } from "./types";
+import { APPLIANCE_LABEL, applianceDetail, DOOR_STYLE_LABEL, emptyLoss, isRepairOnly, travelPathLine, isInjectionEquipment, SUBFLOOR_LABEL, TRIM_KIND_LABEL, unscopedWording, WINDOW_COVERING_LABEL, WINDOW_CLEANING_SIZE_LABEL, WINDOW_CLEANING_SIZES } from "./types";
 
 /**
  * Trade work orders — the crew-facing counterpart to the estimator-facing scope document.
@@ -385,11 +385,14 @@ function roomSections(extraction: WaterLossExtraction, perRoom: (room: Room) => 
 function buildMitigationDemo(claim: ClaimInfo, extraction: WaterLossExtraction, dgigData: DGIGData | null, roomAreas: RoomAreasByName = {}): string {
   if (isDGIG(claim.insurer) && dgigData) {
     const body: string[] = [];
+    const travelPath = travelPathLine(extraction.loss);
     const general = lines(
       dgigData.pmInspectionHours && `    - Labor – PM inspection – ${dgigData.pmInspectionHours} hrs`,
       dgigData.travelHours && `    - Labor – travel – ${dgigData.travelHours} hrs`,
       dgigData.equipmentMonitoringHours && `    - Labor – equipment monitoring – ${dgigData.equipmentMonitoringHours} hrs`,
       dgigData.disposalType && `    - Disposal – ${DISPOSAL_OPTIONS.find((o) => o.value === dgigData.disposalType)?.label ?? ""}`,
+      // Asked by the gap check, not on the DGIG form — the scope's Emergency General carries it too.
+      travelPath && `    - ${travelPath}`,
     );
     if (general.length > 0) body.push("  General", ...general);
 
@@ -578,7 +581,9 @@ function buildMitigationDemo(claim: ClaimInfo, extraction: WaterLossExtraction, 
   */
   if (extraction.rooms.length > 0) {
     if (body.length > 0) body.push("");
-    body.push("  General", `    - ${disposalLine(recommendDisposal(extraction, roomAreas, "EMERGENCY"))}`);
+    // The floor protection along the way in goes down before anything is carried out over it.
+    const travelPath = travelPathLine(extraction.loss);
+    body.push("  General", `    - ${disposalLine(recommendDisposal(extraction, roomAreas, "EMERGENCY"))}`, ...(travelPath ? [`    - ${travelPath}`] : []));
   }
 
   return assemble(claim, "MITIGATION_DEMO", body);
@@ -900,7 +905,7 @@ export function buildWorkOrders(params: {
 }): WorkOrder[] {
   const { trades, claim, extraction, contentsApproach, contentsTM, bricABrac, dgigData, paintableWallSF, roomAreas, exterior } = params;
   // A contents-only claim has no extraction at all — the contents builders don't need one.
-  const empty: WaterLossExtraction = extraction ?? { loss: { category: null, lossClass: null, source: null, dateOfLoss: null, yearOfBuilding: null, asbestosTestingRequired: false, asbestosSamplesTaken: null, asbestosSampleCount: null, isBasementLoss: false, hvacInspectionRequired: null }, rooms: [] };
+  const empty: WaterLossExtraction = extraction ?? { loss: emptyLoss(), rooms: [] };
 
   return trades.map((trade) => {
     let text: string;

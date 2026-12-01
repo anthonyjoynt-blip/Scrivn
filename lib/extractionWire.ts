@@ -25,6 +25,7 @@ import type {
   WaterLossExtraction,
   WorkPhase,
 } from "./types";
+import { emptyLoss } from "./types";
 
 /**
  * The wire shape of the extraction API's structured-outputs response — matches
@@ -73,6 +74,9 @@ function lossToDomain(w: LossWire): Loss {
     asbestosSampleCount: intOrNull(w.asbestosSampleCount),
     isBasementLoss: w.isBasementLoss,
     hvacInspectionRequired: toTriState(w.hvacInspectionRequired),
+    // Never extracted — asked by the gap check. See Loss.travelPathProtection.
+    travelPathProtection: null,
+    travelPathLF: null,
   };
 }
 
@@ -427,7 +431,7 @@ export function blankRoom(name = ""): Room {
 }
 
 /**
- * Brings a claim saved by an earlier version up to today's Room shape.
+ * Brings a claim saved by an earlier version up to today's Room and Loss shape.
  *
  * A stored claim is merged back one TOP-LEVEL key at a time (see `parseSavedClaimState`), so
  * `extraction` arrives exactly as it was written and a field added to `Room` since is simply not
@@ -447,6 +451,12 @@ export function normalizeStoredExtraction(extraction: WaterLossExtraction): Wate
   if (!extraction || !Array.isArray(extraction.rooms)) return extraction;
   return {
     ...extraction,
+    /*
+      The same for the loss. `travelPathProtection` is the first field added to it since claims became
+      saveable; without this an older claim has it undefined, the `=== null` gate never fires, and the
+      travel-path question is silently never asked on that claim.
+    */
+    loss: { ...emptyLoss(), ...extraction.loss },
     rooms: extraction.rooms.map((room) => ({ ...blankRoom(), ...room })),
   };
 }

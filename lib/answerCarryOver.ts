@@ -227,6 +227,8 @@ const LOSS_FIELDS: Record<string, Carry> = {
   "asbestos:taken": { copy: ["asbestosSamplesTaken"] },
   "asbestos:count": { copy: ["asbestosSampleCount"], same: ["asbestosSamplesTaken"] },
   "loss:hvacInspectionRequired": { copy: ["hvacInspectionRequired"] },
+  "loss:travelPathProtection": { copy: ["travelPathProtection"] },
+  "loss:travelPathLF": { copy: ["travelPathLF"], same: ["travelPathProtection"] },
 };
 
 /** Belt and braces: each pass either fills something or ends the loop. */

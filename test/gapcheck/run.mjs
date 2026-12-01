@@ -287,6 +287,8 @@ function extractionWith(rooms, loss = {}) {
       asbestosTestingRequired: false,
       asbestosSamplesTaken: null,
       asbestosSampleCount: null,
+      travelPathProtection: null,
+      travelPathLF: null,
       ...loss,
     },
     rooms,
@@ -3322,6 +3324,91 @@ check(
   check(isQuestionAnswered(q, "Fridge|Dishwasher") && isQuestionAnswered(q, "None of these"), "one or more picks is, and so is none");
   check(!isQuestionAnswered(q, "Toaster"), "and a label that is not on the list is not");
   check(runToCompletion(claim, kitchen()).ok, "and a kitchen of unnamed appliances finishes");
+}
+
+/* ── Floor protection for the travel path (owner, 2026-12-01) ─────────────────────────────────── */
+
+/*
+  "On most water claims we can ask if a floor protection is needed for a travel path to the work area
+  in the home and how much in linear feet." One claim-level yes/no, the length behind a yes, and a
+  General line in each phase.
+*/
+{
+  const { isTravelPathQuestion, normalizeStoredExtraction, travelPathLine, emptyLoss } = mod;
+  const PROTECT = "loss:travelPathProtection";
+  const LF = "loss:travelPathLF";
+  const job = () => extractionWith([room("Basement", { flooring: [{ ...canonicalRecordShapes().flooring, type: "CARPET", disposition: "REMOVE_AND_DISPOSE", phaseUncertain: false }] })]);
+  const asked = (c, e) => nextQuestions(c, withDerivedFields(e));
+  const askedIds = (c, e) => asked(c, e).map((q) => q.id);
+
+  // The question.
+  const first = asked(claim, job()).find((q) => q.id === PROTECT);
+  check(first !== undefined, "travel path: a water claim with Emergency and Repair is asked whether the travel path needs floor protection");
+  check(first?.roomName === null && first?.kind.type === "yesNo", "travel path: as one yes/no for the whole claim, under Loss Details (no room)");
+  check(first?.prompt === "Is floor protection needed for a travel path to the work area?", `travel path: in plain words (got "${first?.prompt}")`);
+  check(!askedIds(claim, job()).includes(LF), "travel path: the length is not asked before the yes");
+  check(isTravelPathQuestion(PROTECT) && isTravelPathQuestion(LF) && !isTravelPathQuestion("loss:hvacInspectionRequired"), "travel path: the pair is told apart by id");
+  check(!isEmergencyOnlyQuestion(PROTECT) && !isRepairOnlyQuestion(PROTECT) && !isEmergencyOnlyQuestion(LF) && !isRepairOnlyQuestion(LF), "travel path: neither phase's own — its line is in both");
+
+  // The follow-up.
+  const yes = applyAnswer(job(), PROTECT, "Yes");
+  check(yes.loss.travelPathProtection === true && yes.loss.travelPathLF === null, "travel path: a yes is recorded, with no length yet");
+  const follow = asked(claim, yes).find((q) => q.id === LF);
+  check(follow !== undefined && follow.roomName === null && follow.kind.type === "decimal", "travel path: a yes opens the linear-feet question, claim-level, as a number");
+  check(/linear feet \(LF\)/.test(follow?.prompt ?? ""), `travel path: the follow-up names linear feet (got "${follow?.prompt}")`);
+  check(!askedIds(claim, yes).includes(PROTECT), "travel path: and the yes/no is not asked again");
+
+  // The answer applied.
+  const forty = applyAnswer(yes, LF, "40");
+  check(forty.loss.travelPathLF === 40, "travel path: 40 is recorded as 40 LF");
+  check(!askedIds(claim, forty).some(isTravelPathQuestion), "travel path: once answered, neither is asked again");
+  check(applyAnswer(yes, LF, "-5").loss.travelPathLF === null && applyAnswer(yes, LF, "lots").loss.travelPathLF === null, "travel path: a negative or a word is not a length — the question stays open");
+  check(applyAnswer(yes, LF, "12.5").loss.travelPathLF === 12.5, "travel path: a part foot is kept");
+
+  // A no.
+  const no = applyAnswer(job(), PROTECT, "No");
+  check(no.loss.travelPathProtection === false && !askedIds(claim, no).some(isTravelPathQuestion), "travel path: a no closes it, with no length asked");
+  check(applyAnswer(no, LF, "40").loss.travelPathLF === null, "travel path: a length typed next to a no is not recorded");
+  check(applyAnswer(forty, PROTECT, "no").loss.travelPathLF === null, "travel path: changing a yes to a no takes the length with it");
+
+  // Both on one screen, the way the page folds answers in.
+  const round = resolveRound(claim, job(), { [PROTECT]: "yes", [LF]: "35" });
+  check(round.extraction.loss.travelPathProtection === true && round.extraction.loss.travelPathLF === 35, "travel path: yes and 35 on one screen are both applied");
+  const shown = round.display.map((q) => q.id);
+  check(shown.indexOf(LF) === shown.indexOf(PROTECT) + 1, "travel path: the length shows directly under its yes/no");
+  const retracted = resolveRound(claim, job(), { [PROTECT]: "no", [LF]: "35" });
+  check(retracted.extraction.loss.travelPathLF === null && !retracted.display.some((q) => q.id === LF), "travel path: flipped to no, the typed length is dropped and its box goes");
+
+  // Which claims are asked.
+  const phases = (scopePhases, over = {}) => ({ ...claim, scopePhases, ...over });
+  check(askedIds(phases(["EMERGENCY"]), job()).includes(PROTECT), "travel path: asked with Emergency alone");
+  check(askedIds(phases(["REPAIR"]), job()).includes(PROTECT), "travel path: asked with Repair alone");
+  check(askedIds(phases(["EMERGENCY", "REPAIR", "CONTENTS"]), job()).includes(PROTECT), "travel path: asked alongside a contents assignment");
+  check(!askedIds(phases(["CONTENTS"]), job()).includes(PROTECT), "travel path: not asked on a contents-only claim");
+  check(!askedIds(phases(["REMEDIATION"], { lossType: "REMEDIATION" }), job()).includes(PROTECT), "travel path: not asked on a remediation-only claim");
+  check(!askedIds(phases(["EMERGENCY", "REPAIR"], { lossType: "FIRE" }), job()).includes(PROTECT), "travel path: not asked on a fire claim — the owner asked for water claims");
+  check(!askedIds(claim, extractionWith([])).includes(PROTECT), "travel path: not asked with no room to walk to");
+  check(!askedIds(phases(["CONTENTS"]), yes).includes(LF), "travel path: and the length is held back with it");
+
+  // A claim saved before this existed is asked too, rather than skipped as undefined.
+  const old = job();
+  delete old.loss.travelPathProtection;
+  delete old.loss.travelPathLF;
+  check(!askedIds(claim, old).includes(PROTECT), "travel path (control): an unnormalised old loss would never be asked");
+  const brought = normalizeStoredExtraction(old);
+  check(brought.loss.travelPathProtection === null && brought.loss.travelPathLF === null && brought.loss.category === 1, "travel path: an older saved claim gets both fields, keeping its own values");
+  check(askedIds(claim, brought).includes(PROTECT), "travel path: so it is asked on reopening");
+  check(normalizeStoredExtraction(forty).loss.travelPathLF === 40, "travel path: and an answered claim keeps its answer through a reload");
+  check(emptyLoss().travelPathProtection === null && emptyLoss().travelPathLF === null, "travel path: an empty loss starts unasked");
+
+  // The line.
+  const line = (travelPathProtection, travelPathLF) => travelPathLine({ ...emptyLoss(), travelPathProtection, travelPathLF });
+  check(line(true, 40) === "Floor protection – travel path – 40 LF", `travel path: the line reads "Floor protection – travel path – 40 LF" (got "${line(true, 40)}")`);
+  check(line(true, 12.5) === "Floor protection – travel path – 12.5 LF", "travel path: a part foot is written as given");
+  check(line(true, null) === "Floor protection – travel path", "travel path: a yes with no length yet still gets its line, without a number");
+  check(line(false, null) === null && line(null, null) === null && line(false, 40) === null, "travel path: no line for a no, or for nobody having said");
+
+  check(runToCompletion(claim, job()).ok && runToCompletion(claim, job(), (q) => (q.id === PROTECT ? "No" : undefined)).ok, "travel path: the claim finishes either way");
 }
 
 rmSync(outDir, { recursive: true, force: true });

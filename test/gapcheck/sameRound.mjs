@@ -61,7 +61,7 @@ export function basementLoss(mod, baseClaim) {
     loss: {
       category: 1, lossClass: 2, source: "Water heater", dateOfLoss: null, yearOfBuilding: null,
       asbestosTestingRequired: false, asbestosSamplesTaken: null, asbestosSampleCount: null,
-      isBasementLoss: true, hvacInspectionRequired: null,
+      isBasementLoss: true, hvacInspectionRequired: null, travelPathProtection: null, travelPathLF: null,
     },
     rooms: [
       // "we extracted it" — the one room where extraction is stated rather than asked.

@@ -181,6 +181,14 @@ export const DELIBERATELY_ASKED = new Map([
   // Whether to scope the contents in this sitting or come back to it. A scheduling choice about the
   // PM's own afternoon; there is nothing in a transcript that could answer it.
   ["claim:contentsScopeTiming", "when the PM intends to do the work, not a fact about the loss"],
+  /*
+    Floor protection along the way in to the work (owner, 2026-12-01). A walkthrough describes the
+    damage, not the route the crew carries it out by, so this is asked of every water claim with
+    Emergency or Repair work. Calls 1 and 2 are full; if PMs turn out to dictate it, it belongs in
+    call 4 (extractionSupplement.ts), not here.
+  */
+  ["loss:travelPathProtection", "how the crew gets to the work, not a description of the damage — asked of every water claim"],
+  ["loss:travelPathLF", "a length the PM paces or estimates for the route in, asked once protection is needed"],
   ["contents:size", "an operational estimate, not a description of damage"],
 ]);
 

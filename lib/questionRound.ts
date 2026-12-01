@@ -1,5 +1,5 @@
 import type { ClaimInfo } from "./claimInfo";
-import { applyClaimAnswer, claimInfoQuestions, isClaimInfoQuestion } from "./claimInfo";
+import { applyClaimAnswer, claimInfoQuestions, hasStructuralScope, isClaimInfoQuestion } from "./claimInfo";
 import { isDGIG } from "./insurers";
 import {
   type EquipmentSuggestions,
@@ -10,6 +10,7 @@ import {
   isEquipmentPresenceQuestion,
   isRepairOnlyQuestion,
   isRepairVisitOnlyQuestion,
+  isTravelPathQuestion,
   isWaterExtractionQuestion,
 } from "./gapCheck";
 import type { GapCheckQuestion } from "./questions";
@@ -64,6 +65,12 @@ export function nextQuestions(
   if (claim.scopePhases.includes("EMERGENCY")) questions = questions.filter((q) => !isRepairVisitOnlyQuestion(q.id));
   // The "was drying equipment used" / "was water extraction required" prompts only make sense for a water claim.
   if (claim.lossType !== "WATER") questions = questions.filter((q) => !isEquipmentPresenceQuestion(q.id) && !isWaterExtractionQuestion(q.id));
+  /*
+    Travel-path floor protection (owner, 2026-12-01: "on most water claims"): its line sits under
+    General in the Emergency and Repair phases, so it is asked only on a water claim that has one of
+    them — never on a contents-only or remediation-only scope, which have no General block to put it in.
+  */
+  if (claim.lossType !== "WATER" || !hasStructuralScope(claim)) questions = questions.filter((q) => !isTravelPathQuestion(q.id));
   return questions;
 }
 

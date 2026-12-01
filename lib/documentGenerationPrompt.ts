@@ -1,4 +1,5 @@
 import type { WaterLossExtraction } from "./types";
+import { travelPathLine } from "./types";
 import { photoNotesSection } from "./photoNotesPrompt";
 import { uploadedScopeSection } from "./scopeUpload";
 import { disposalLines, type DisposalLines } from "./debris";
@@ -764,6 +765,8 @@ bullets. dgigData is the ONLY source for Emergency content on this claim.
       never the raw enum constant. Omit this line entirely when disposalType is null — unlike the
       standard (non-DGIG) scope format, a DGIG claim's disposal line is never a generic unqualified
       "Disposal charge"; it's either this specific line or nothing.
+    - CLAIM CONTEXT's travelPath, exactly as given, when it is not null — the one Emergency General
+      line that does not come from dgigData; see the travel path note under SCOPE DOCUMENT FORMAT.
   Per room (dgigData.rooms — use each room's own roomName as the heading; skip a room entirely if
   every field below is blank/null/false for it):
     - Tear-out line: when tearOutHours is non-empty, "Labor – tear out – {tearOutHours} hrs" — and if
@@ -810,6 +813,8 @@ Emergency
     ... (one bullet per record with an Emergency portion, per EMERGENCY_DERIVATION_RULES below)
   General
     - {disposal.emergency — the computed disposal line, written exactly as given}
+    - {travelPath — the computed floor protection line, written exactly as given}   (only when
+      CLAIM CONTEXT's travelPath is not null — see the travel path note below)
     - Equipment pickup and monitoring   (only when CLAIM CONTEXT's equipmentPlaced is true — drying
       equipment was placed in at least one room. With none placed there is nothing to pick up or
       monitor, so leave the line out.)
@@ -827,6 +832,8 @@ Repair
     - {each exterior line, written exactly as given}
   General
     - {disposal.repair — the computed disposal line, written exactly as given}
+    - {travelPath — the same computed floor protection line, written exactly as given}   (only when
+      CLAIM CONTEXT's travelPath is not null)
 
 Notes on the scope document — tone and format matter as much as content here:
 - Bullets are short dashes, not full sentences: "{action} – {material detail} – {extent}".
@@ -896,6 +903,17 @@ Notes on the scope document — tone and format matter as much as content here:
   on that single visit, so its debris is counted). If the PM stated a container in the transcript
   ("we'll need a 30-yard bin"), keep the computed line and append " — PM called for {what they
   said}" to it, so both the estimate and the PM's call are on the page.
+- TRAVEL PATH FLOOR PROTECTION IS COMPUTED, NOT WRITTEN BY YOU. CLAIM CONTEXT's "travelPath" is
+  either null or one ready-made line, e.g. "Floor protection – travel path – 40 LF" — the PM's answer
+  to whether the floor on the way in to the work area needs protecting, and for how many linear feet.
+  When it is a line, write it EXACTLY as given under General in EVERY phase section the document has:
+  both EMERGENCY and REPAIR selected → once under Emergency's General AND once under Repair's General
+  (the protection goes down for the mitigation crew and again for the repair trades); only one of the
+  two selected → once, in that document's one General block. It is never a room bullet. It is built
+  from loss.travelPathProtection and loss.travelPathLF in the completed data, so those two fields are
+  already on the page through this line — never write a second line from them. When travelPath is
+  null, write no travel path floor protection line anywhere, and never add one of your own from the
+  transcript — the PM has answered the question, and that answer is the whole of it.
 - EXTERIOR LINES ARE COMPUTED, NOT WRITTEN BY YOU. CLAIM CONTEXT carries "exterior": a list of
   ready-made lines measured off the claim's exterior sketch, typed by the estimator or taken off a roof report (a line
   then ends saying which), with what any roof pieces the estimator added put in a line said in its
@@ -1052,6 +1070,8 @@ export function documentGenerationUserMessage(
         disposal,
         // Whether the General equipment pickup line is written at all — see `equipmentPlaced`.
         equipmentPlaced: equipmentPlaced(completedExtraction),
+        // The travel path's floor protection, ready-made, or null — see `travelPathLine` and the note above.
+        travelPath: travelPathLine(completedExtraction.loss),
         // Ready-made, copied exactly — see lib/exterior.ts and the exterior note above.
         exterior,
       }
@@ -1080,6 +1100,8 @@ export function documentGenerationUserMessage(
         disposal,
         // Whether the General equipment pickup line is written at all — see `equipmentPlaced`.
         equipmentPlaced: equipmentPlaced(completedExtraction),
+        // The travel path's floor protection, ready-made, or null — see `travelPathLine` and the note above.
+        travelPath: travelPathLine(completedExtraction.loss),
         // Ready-made, copied exactly — see lib/exterior.ts and the exterior note above.
         exterior,
       };
@@ -1093,8 +1115,8 @@ waterCategory for "Category of loss"/"Class of loss" (not the completed data's
 loss.category/loss.class; null for a non-WATER lossType — see the header notes), lossType for
 whether this is a water claim at all, scopePhases for which phase(s) to render (see
 SCOPE_PHASE_RULES), dgigData (when present) for overriding the Emergency section (see
-DGIG_SCOPE_RULES), and equipmentPlaced for whether the General "Equipment pickup and monitoring"
-line is written:
+DGIG_SCOPE_RULES), equipmentPlaced for whether the General "Equipment pickup and monitoring"
+line is written, and travelPath for the General floor protection line in each phase:
 ${JSON.stringify(claimContext)}
 
 COMPLETED WATER LOSS DATA (the scope's structured data — flooring/baseboard/wall/equipment per
@@ -1115,7 +1137,7 @@ loss.category/loss.class; null for a non-WATER lossType — see the header notes
 whether this is a water claim at all, scopePhases for which phase(s) the scope document renders
 (see SCOPE_PHASE_RULES), dgigData (when present) for overriding the Emergency section (see
 DGIG_SCOPE_RULES), equipmentPlaced for whether the General "Equipment pickup and monitoring" line
-is written, causeOfLoss for CAUSE OF LOSS, preExistingConditions for
+is written, travelPath for the General floor protection line in each phase, causeOfLoss for CAUSE OF LOSS, preExistingConditions for
 PRE-EXISTING CONDITIONS, and contentsAssignmentNote (when present) for the inspection report's
 CONTENTS line — see the note on that field in INSPECTION_REPORT_SECTION above. (Job Information —
 insured, address, claim number, PM, year of building, date of loss, date/time inspected — is

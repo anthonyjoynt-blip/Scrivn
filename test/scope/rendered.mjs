@@ -58,6 +58,8 @@ export const RENDERED = new Map([
   ["Loss.hvacInspectionRequired", "rule 4 — Furnace/hot water tank inspection"],
   ["Loss.asbestosSamplesTaken", "the General asbestos sample-collection line"],
   ["Loss.asbestosSampleCount", "its {N} samples"],
+  ["Loss.travelPathProtection", "CLAIM CONTEXT's travelPath — Floor protection – travel path, under General in each phase"],
+  ["Loss.travelPathLF", "its {N} LF"],
 ]);
 
 /**

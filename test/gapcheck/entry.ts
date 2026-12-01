@@ -44,5 +44,9 @@ export { sketchDryingPlan } from "@/lib/dryingPlanSketch";
 export { claimRound } from "@/lib/claimGeneration";
 export { parseSavedClaimState } from "@/lib/claimState";
 export { blankRoom } from "@/lib/extractionWire";
+// Travel-path floor protection — asked once per claim, one General line in each phase.
+export { isTravelPathQuestion } from "@/lib/gapCheck";
+export { normalizeStoredExtraction } from "@/lib/extractionWire";
+export { travelPathLine, emptyLoss } from "@/lib/types";
 export { emptyMoistureMap, emptyRoomMoisture } from "@/lib/moisture";
 export { PIXELS_PER_FOOT } from "@/lib/sketch";

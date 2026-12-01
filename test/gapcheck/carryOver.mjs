@@ -180,7 +180,7 @@ export function checkCarryOver({ mod, check, claim, room, extractionWith, runToC
     "room:N:baseboard:action", "room:N:waterExtraction:required", "room:N:waterExtraction:sf", "room:N:containment:sf", "room:N:floorRegistersDetached",
     "room:N:ceilingLightFixtures:present", "room:N:ceilingLightFixtures:type", "room:N:ceilingLightFixtures:count", "room:N:otherCeilingFixtures",
     "room:N:ceilingFixtures:inRemovalArea", "room:N:windowCleaning:present", "room:N:windowCleaning:counts", "room:N:contents:size",
-    "asbestos:taken", "asbestos:count", "loss:hvacInspectionRequired",
+    "asbestos:taken", "asbestos:count", "loss:hvacInspectionRequired", "loss:travelPathProtection", "loss:travelPathLF",
   ];
   const unreached = RULES.filter((shape) => !reached.has(shape));
   check(unreached.length === 0, `carry-over: the same-read fixtures reach every question carried (never asked: ${unreached.join(", ")})`);

@@ -1236,6 +1236,54 @@ check(!unscopedSheets([]).repair[0].includes("trade not yet assigned"), "and a c
   check(/- Equipment pickup and monitoring\s+\(only when CLAIM CONTEXT's equipmentPlaced is true/.test(prompt), "and the General line is written only when it is true");
 }
 
+/* ── Floor protection for the travel path, under General in both phases ────────────────────────── */
+
+/*
+  Owner, 2026-12-01: floor protection for the travel path to the work area, in linear feet, "added
+  under the general items in both emergency and repair phases". The line is worked out in code and
+  handed to the model ready-made, like the disposal line, so its words cannot drift.
+*/
+{
+  const withPath = (travelPathProtection, travelPathLF) =>
+    withDerivedFields({ loss: { ...bbLoss, travelPathProtection, travelPathLF }, rooms: [room("Basement", { equipmentAsked: true })] });
+  const contextOf = (extraction, over = {}) => {
+    const message = documentGenerationUserMessage({ ...claim, ...over }, extraction, "transcript");
+    const line = message.split("\n").find((l) => l.startsWith("{") && l.includes("\"scopePhases\""));
+    return JSON.parse(line);
+  };
+  check(contextOf(withPath(true, 40)).travelPath === "Floor protection – travel path – 40 LF", `travel path: the claim context carries the ready-made line (got ${JSON.stringify(contextOf(withPath(true, 40)).travelPath)})`);
+  check(contextOf(withPath(true, 40), { scopeOnly: true }).travelPath === "Floor protection – travel path – 40 LF", "travel path: in the scope-only mode too");
+  check(contextOf(withPath(false, null)).travelPath === null && contextOf(withPath(null, null)).travelPath === null, "travel path: null for a no, and for nobody having said");
+  check(contextOf(withPath(true, 40), { scopePhases: ["REPAIR"] }).travelPath === "Floor protection – travel path – 40 LF", "travel path: a Repair-only claim is handed it as well");
+
+  const prompt = readFileSync(join(root, "lib", "documentGenerationPrompt.ts"), "utf8").replace(/\r\n/g, "\n");
+  const template = prompt.slice(prompt.indexOf("===== SCOPE DOCUMENT FORMAT"), prompt.indexOf("Notes on the scope document"));
+  const emergencyGeneral = template.slice(template.indexOf("Emergency\n"), template.indexOf("Repair\n"));
+  const repairGeneral = template.slice(template.indexOf("Repair\n"));
+  check(/General[\s\S]*- \{travelPath — the computed floor protection line, written exactly as given\}/.test(emergencyGeneral), "travel path: the template writes it under Emergency's General");
+  check(/General[\s\S]*- \{travelPath — the same computed floor protection line, written exactly as given\}/.test(repairGeneral), "travel path: and under Repair's General");
+  check(/TRAVEL PATH FLOOR PROTECTION IS COMPUTED, NOT WRITTEN BY YOU/.test(prompt) && /both EMERGENCY and REPAIR selected → once under Emergency's General AND once under Repair's General/.test(prompt), "travel path: the note says once in each phase");
+  check(/only one of the\s+two selected → once, in that document's one General block/.test(prompt), "travel path: and once on a one-phase document");
+  check(/never add one of your\s+own\s+from\s+the\s+transcript/.test(prompt), "travel path: and never one of the model's own");
+  check(/CLAIM CONTEXT's travelPath, exactly as given, when it is not null — the one Emergency General/.test(prompt), "travel path: a DGIG Emergency General carries it too");
+
+  // The crew sheet: Mitigation & Demo lays it, beside the bin it orders.
+  const mitigation = (extraction, over = {}) => buildWorkOrders({
+    trades: ["MITIGATION_DEMO", "DRYWALL", "PAINTING", "FINISH_CARPENTRY"],
+    claim: { ...claim, ...over },
+    extraction,
+    contentsApproach: "TM",
+    contentsTM: { entries: [] },
+    bricABrac: { rooms: [] },
+    dgigData: over.dgigData ?? null,
+  }).find((o) => o.trade === "MITIGATION_DEMO")?.text ?? "";
+  const sheet = mitigation(withPath(true, 40));
+  check(/ {2}General\n {4}- Disposal[^\n]*\n {4}- Floor protection – travel path – 40 LF\n/.test(sheet), `travel path: the Mitigation & Demo sheet carries it under General, after the bin (got:\n${sheet})`);
+  check(!/Floor protection/.test(mitigation(withPath(false, null))), "travel path: and not when none is needed");
+  const dgig = { pmInspectionHours: "2", travelHours: "", equipmentMonitoringHours: "", disposalType: null, rooms: [] };
+  check(/- Floor protection – travel path – 40 LF/.test(mitigation(withPath(true, 40), { insurer: "DGIG", dgigData: dgig })), "travel path: on a DGIG claim's Mitigation & Demo sheet too");
+}
+
 /* ── Floor registers are a pair, and the PM phone is on the sheet ───────────────────────────────── */
 
 /*

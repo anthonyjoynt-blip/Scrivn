@@ -89,7 +89,8 @@ import { isPlaceholderRoomName } from "./sketch";
  * replacement can surface a material/height question). `evaluate` returns `isComplete: true` once
  * no more questions remain.
  *
- * Order: claim-level questions first (asbestos, then basement/HVAC), then per room in
+ * Order: claim-level questions first (asbestos, then basement/HVAC, then travel-path floor
+ * protection), then per room in
  * room-mention order, then within a room: baseboard-completeness, flooring, baseboard, walls,
  * doors, cabinetry, toe kicks, countertops, wall tile, ceilings, outlets, light fixtures,
  * electrical panel, plumbing fixtures, stairs, floor registers, equipment, contents.
@@ -300,6 +301,31 @@ export function evaluate(raw: WaterLossExtraction, suggestions?: EquipmentSugges
       prompt: "Does the furnace or hot water tank require inspection?",
       kind: { type: "yesNo" },
     });
+  }
+
+  /*
+    Floor protection along the way in to the work (owner, 2026-12-01): asked once for the claim, then
+    how many linear feet once the answer is yes. Like the asbestos pair, the length waits for the yes,
+    so a "no" leaves nothing open. Only where there is a room to walk to; which claims it is asked on
+    at all (water, with Emergency or Repair work) is `nextQuestions`' call — see `isTravelPathQuestion`.
+  */
+  if (extraction.rooms.length > 0) {
+    if (extraction.loss.travelPathProtection === null) {
+      questions.push({
+        id: "loss:travelPathProtection",
+        roomName: null,
+        prompt: "Is floor protection needed for a travel path to the work area?",
+        kind: { type: "yesNo" },
+      });
+    }
+    if (extraction.loss.travelPathProtection === true && extraction.loss.travelPathLF === null) {
+      questions.push({
+        id: "loss:travelPathLF",
+        roomName: null,
+        prompt: "How many linear feet (LF) of floor protection for the travel path?",
+        kind: { type: "decimal" },
+      });
+    }
   }
 
   /*
@@ -2146,6 +2172,15 @@ export function isRepairVisitOnlyQuestion(questionId: string): boolean {
 }
 
 /**
+ * The travel-path floor protection pair. Its line goes under General in BOTH phases, so it is
+ * neither Emergency-only nor Repair-only; `nextQuestions` asks it on a water claim with Emergency or
+ * Repair work, and nowhere else.
+ */
+export function isTravelPathQuestion(questionId: string): boolean {
+  return questionId === "loss:travelPathProtection" || questionId === "loss:travelPathLF";
+}
+
+/**
  * Questions whose answer ONLY ever affects Emergency-phase rendering — never referenced anywhere in
  * a Repair bullet's own wording. Same reasoning and caller pattern as `isRepairOnlyQuestion` above.
  * - Asbestos taken/count: "Asbestos sample collection" is a General item under Emergency only.
@@ -2330,6 +2365,16 @@ export function applyAnswer(extraction: WaterLossExtraction, questionId: string,
     return n === null ? extraction : { ...extraction, loss: { ...extraction.loss, asbestosSampleCount: n } };
   }
   if (questionId === "loss:hvacInspectionRequired") return { ...extraction, loss: { ...extraction.loss, hvacInspectionRequired: isYes(answer) } };
+  if (questionId === "loss:travelPathProtection") {
+    // A "no" takes any length with it, so a retracted yes cannot leave a line behind.
+    const needed = isYes(answer);
+    return { ...extraction, loss: { ...extraction.loss, travelPathProtection: needed, travelPathLF: needed ? extraction.loss.travelPathLF : null } };
+  }
+  if (questionId === "loss:travelPathLF") {
+    if (extraction.loss.travelPathProtection !== true) return extraction;
+    const lf = toDoubleOrNull(answer);
+    return lf === null ? extraction : { ...extraction, loss: { ...extraction.loss, travelPathLF: lf } };
+  }
 
   if (parts.length >= 3 && parts[0] === "room" && parts[2] === "roomName") {
     const name = answer.trim();
